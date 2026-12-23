@@ -1,0 +1,5 @@
+# File nhị phân được tạo lại bởi scripts/generate_assets.py khi build trên GitHub
+LichNhacViec/*.wav
+LichNhacViec/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+*.ipa
+.DS_Store

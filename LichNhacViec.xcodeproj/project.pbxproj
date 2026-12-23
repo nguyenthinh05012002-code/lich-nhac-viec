@@ -1,0 +1,281 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AA0000000000000000000032 /* LichNhacViecApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000001 /* LichNhacViecApp.swift */; };
+		AA0000000000000000000033 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000002 /* ContentView.swift */; };
+		AA0000000000000000000034 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000003 /* TodayView.swift */; };
+		AA0000000000000000000035 /* CalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000004 /* CalendarView.swift */; };
+		AA0000000000000000000036 /* UnresolvedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000005 /* UnresolvedView.swift */; };
+		AA0000000000000000000037 /* ItemEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000006 /* ItemEditorView.swift */; };
+		AA0000000000000000000038 /* ItemRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000007 /* ItemRow.swift */; };
+		AA0000000000000000000039 /* AlarmView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000008 /* AlarmView.swift */; };
+		AA0000000000000000000040 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000009 /* Models.swift */; };
+		AA0000000000000000000041 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000010 /* Store.swift */; };
+		AA0000000000000000000042 /* LunarCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000011 /* LunarCalendar.swift */; };
+		AA0000000000000000000043 /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000012 /* NotificationManager.swift */; };
+		AA0000000000000000000044 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000013 /* Assets.xcassets */; };
+		AA0000000000000000000045 /* chime.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000014 /* chime.wav */; };
+		AA0000000000000000000046 /* beeps.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000015 /* beeps.wav */; };
+		AA0000000000000000000047 /* marimba.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000016 /* marimba.wav */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		AA0000000000000000000017 /* LichNhacViec.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LichNhacViec.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000001 /* LichNhacViecApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LichNhacViecApp.swift; sourceTree = "<group>"; };
+		AA0000000000000000000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000003 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000004 /* CalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000005 /* UnresolvedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnresolvedView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000006 /* ItemEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEditorView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000007 /* ItemRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemRow.swift; sourceTree = "<group>"; };
+		AA0000000000000000000008 /* AlarmView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000009 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		AA0000000000000000000010 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		AA0000000000000000000011 /* LunarCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LunarCalendar.swift; sourceTree = "<group>"; };
+		AA0000000000000000000012 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
+		AA0000000000000000000013 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AA0000000000000000000014 /* chime.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = chime.wav; sourceTree = "<group>"; };
+		AA0000000000000000000015 /* beeps.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = beeps.wav; sourceTree = "<group>"; };
+		AA0000000000000000000016 /* marimba.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = marimba.wav; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AA0000000000000000000025 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AA0000000000000000000018 = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000019 /* LichNhacViec */,
+				AA0000000000000000000020 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000019 /* LichNhacViec */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000001 /* LichNhacViecApp.swift */,
+				AA0000000000000000000002 /* ContentView.swift */,
+				AA0000000000000000000003 /* TodayView.swift */,
+				AA0000000000000000000004 /* CalendarView.swift */,
+				AA0000000000000000000005 /* UnresolvedView.swift */,
+				AA0000000000000000000006 /* ItemEditorView.swift */,
+				AA0000000000000000000007 /* ItemRow.swift */,
+				AA0000000000000000000008 /* AlarmView.swift */,
+				AA0000000000000000000009 /* Models.swift */,
+				AA0000000000000000000010 /* Store.swift */,
+				AA0000000000000000000011 /* LunarCalendar.swift */,
+				AA0000000000000000000012 /* NotificationManager.swift */,
+				AA0000000000000000000013 /* Assets.xcassets */,
+				AA0000000000000000000014 /* chime.wav */,
+				AA0000000000000000000015 /* beeps.wav */,
+				AA0000000000000000000016 /* marimba.wav */,
+			);
+			path = LichNhacViec;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000020 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000017 /* LichNhacViec.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AA0000000000000000000021 /* LichNhacViec */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000000000000000000027 /* Build configuration list for PBXNativeTarget "LichNhacViec" */;
+			buildPhases = (
+				AA0000000000000000000023 /* Sources */,
+				AA0000000000000000000025 /* Frameworks */,
+				AA0000000000000000000024 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LichNhacViec;
+			productName = LichNhacViec;
+			productReference = AA0000000000000000000017 /* LichNhacViec.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AA0000000000000000000022 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					AA0000000000000000000021 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = AA0000000000000000000026 /* Build configuration list for PBXProject "LichNhacViec" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = vi;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				vi,
+				Base,
+			);
+			mainGroup = AA0000000000000000000018;
+			productRefGroup = AA0000000000000000000020 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AA0000000000000000000021 /* LichNhacViec */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AA0000000000000000000024 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000000000000000000044 /* Assets.xcassets in Resources */,
+				AA0000000000000000000045 /* chime.wav in Resources */,
+				AA0000000000000000000046 /* beeps.wav in Resources */,
+				AA0000000000000000000047 /* marimba.wav in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AA0000000000000000000023 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000000000000000000032 /* LichNhacViecApp.swift in Sources */,
+				AA0000000000000000000033 /* ContentView.swift in Sources */,
+				AA0000000000000000000034 /* TodayView.swift in Sources */,
+				AA0000000000000000000035 /* CalendarView.swift in Sources */,
+				AA0000000000000000000036 /* UnresolvedView.swift in Sources */,
+				AA0000000000000000000037 /* ItemEditorView.swift in Sources */,
+				AA0000000000000000000038 /* ItemRow.swift in Sources */,
+				AA0000000000000000000039 /* AlarmView.swift in Sources */,
+				AA0000000000000000000040 /* Models.swift in Sources */,
+				AA0000000000000000000041 /* Store.swift in Sources */,
+				AA0000000000000000000042 /* LunarCalendar.swift in Sources */,
+				AA0000000000000000000043 /* NotificationManager.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AA0000000000000000000028 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SWIFT_VERSION = 5.0;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = -Onone;
+			};
+			name = Debug;
+		};
+		AA0000000000000000000029 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SWIFT_VERSION = 5.0;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		AA0000000000000000000030 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = "";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lichnhacviec.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AA0000000000000000000031 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = "";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lichnhacviec.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AA0000000000000000000026 /* Build configuration list for PBXProject "LichNhacViec" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000000000000000000028 /* Debug */,
+				AA0000000000000000000029 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA0000000000000000000027 /* Build configuration list for PBXNativeTarget "LichNhacViec" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000000000000000000030 /* Debug */,
+				AA0000000000000000000031 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AA0000000000000000000022 /* Project object */;
+}
