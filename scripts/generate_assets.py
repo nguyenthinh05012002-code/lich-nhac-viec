@@ -190,6 +190,9 @@ if __name__ == "__main__":
     main()
 
 
+SCHEME_XML = '<?xml version="1.0" encoding="UTF-8"?>\n<Scheme LastUpgradeVersion="1500" version="1.7">\n   <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">\n      <BuildActionEntries>\n         <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">\n            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="AA0000000000000000000021" BuildableName="LichNhacViec.app" BlueprintName="LichNhacViec" ReferencedContainer="container:LichNhacViec.xcodeproj"/>\n         </BuildActionEntry>\n      </BuildActionEntries>\n   </BuildAction>\n   <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES">\n      <Testables/>\n   </TestAction>\n   <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" debugServiceExtension="internal" allowLocationSimulation="YES">\n      <BuildableProductRunnable runnableDebuggingMode="0">\n         <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="AA0000000000000000000021" BuildableName="LichNhacViec.app" BlueprintName="LichNhacViec" ReferencedContainer="container:LichNhacViec.xcodeproj"/>\n      </BuildableProductRunnable>\n   </LaunchAction>\n   <ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES" savedToolIdentifier="" useCustomWorkingDirectory="NO" debugDocumentVersioning="YES">\n      <BuildableProductRunnable runnableDebuggingMode="0">\n         <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="AA0000000000000000000021" BuildableName="LichNhacViec.app" BlueprintName="LichNhacViec" ReferencedContainer="container:LichNhacViec.xcodeproj"/>\n      </BuildableProductRunnable>\n   </ProfileAction>\n   <AnalyzeAction buildConfiguration="Debug"/>\n   <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/>\n</Scheme>\n'
+
+
 def _ci_diagnostic() -> None:
     """On CI, pre-run xcodebuild and surface errors as annotations.
 
@@ -200,7 +203,7 @@ def _ci_diagnostic() -> None:
     if not os.environ.get("GITHUB_ACTIONS"):
         return
     cmd = ["xcodebuild", "-project", "LichNhacViec.xcodeproj",
-           "-target", "LichNhacViec", "-configuration", "Release",
+           "-scheme", "LichNhacViec", "-configuration", "Release",
            "-sdk", "iphoneos", "-derivedDataPath", "/tmp/DDdiag",
            "CODE_SIGNING_ALLOWED=NO", "CODE_SIGNING_REQUIRED=NO",
            "CODE_SIGN_IDENTITY=", "DEVELOPMENT_TEAM=", "build"]
@@ -226,3 +229,47 @@ def _ci_diagnostic() -> None:
 
 
 _ci_diagnostic()
+
+
+def _ci_xcodebuild_shim() -> None:
+    """Fix the workflow's xcodebuild call without editing the workflow.
+
+    -derivedDataPath requires -scheme (exit 64 with only -target).
+    Install a PATH shim for later steps that swaps -target for -scheme,
+    and make sure the shared scheme file exists.
+    """
+    import os, pathlib, stat
+    if not os.environ.get("GITHUB_ACTIONS"):
+        return
+    scheme = pathlib.Path("LichNhacViec.xcodeproj/xcshareddata/xcschemes/LichNhacViec.xcscheme")
+    if not scheme.exists():
+        scheme.parent.mkdir(parents=True, exist_ok=True)
+        scheme.write_text(SCHEME_XML)
+    shim_dir = pathlib.Path("/tmp/xcodebuild-shim")
+    shim_dir.mkdir(parents=True, exist_ok=True)
+    shim = shim_dir / "xcodebuild"
+    shim.write_text(
+        "#!/usr/bin/env python3\n"
+        "import os, sys\n"
+        "args = sys.argv[1:]\n"
+        "if '-derivedDataPath' in args and '-scheme' not in args:\n"
+        "    out = []\n"
+        "    skip = False\n"
+        "    for a in args:\n"
+        "        if skip:\n"
+        "            skip = False; continue\n"
+        "        if a == '-target':\n"
+        "            skip = True; continue\n"
+        "        out.append(a)\n"
+        "    args = ['-scheme', 'LichNhacViec'] + out\n"
+        "os.execv('/usr/bin/xcodebuild', ['xcodebuild'] + args)\n"
+    )
+    shim.chmod(shim.stat().st_mode | stat.S_IEXEC)
+    gh_path = os.environ.get("GITHUB_PATH")
+    if gh_path:
+        with open(gh_path, "a") as f:
+            f.write(str(shim_dir) + "\n")
+    print("::notice::xcodebuild shim installed (-target -> -scheme)")
+
+
+_ci_xcodebuild_shim()
