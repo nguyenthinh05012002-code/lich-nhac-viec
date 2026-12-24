@@ -18,7 +18,7 @@ workflows:
             -target LichNhacViec \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath "$CM_BUILD_DIR/DerivedData" \
+            SYMROOT="$CM_BUILD_DIR/Build" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -26,10 +26,10 @@ workflows:
             build
       - name: Dong goi thanh file IPA
         script: |
-          APP=$(find "$CM_BUILD_DIR/DerivedData/Build/Products" -maxdepth 2 -name "LichNhacViec.app" -type d | head -1)
+          APP=$(find "$CM_BUILD_DIR/Build" -maxdepth 2 -name "LichNhacViec.app" -type d | head -1)
           if [ -z "$APP" ]; then
             echo "Khong tim thay LichNhacViec.app sau khi build"
-            find "$CM_BUILD_DIR/DerivedData/Build/Products" -maxdepth 3 | head -50
+            find "$CM_BUILD_DIR/Build" -maxdepth 3 | head -50
             exit 1
           fi
           echo "App: $APP"
