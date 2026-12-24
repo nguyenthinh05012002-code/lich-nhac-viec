@@ -787,3 +787,161 @@ struct StickerGalleryView: View {
         }
     }
 }
+
+// MARK: - Chế độ hài bựa (funny microcopy, toggle in Settings)
+
+enum FunnyCopy {
+    static var enabled: Bool {
+        UserDefaults.standard.object(forKey: "funnyMode") as? Bool ?? true
+    }
+
+    /// Rotates once per day so lines feel fresh but don't flicker on redraw.
+    private static func daily(_ lines: [String]) -> String {
+        let day = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 1
+        return lines[day % lines.count]
+    }
+
+    static func empty(plain: String) -> String {
+        guard enabled else { return plain }
+        return daily([
+            "Trống trơn, mèo cũng đang ngủ 😴",
+            "Không có việc nào, mèo duyệt rồi 🐱",
+            "Rảnh rang như mèo phơi nắng ☀️",
+            "Sạch việc! Mèo đang vỗ tay nè 👏",
+        ])
+    }
+
+    static func completion() -> String {
+        guard enabled else { return "Đã xong" }
+        return [
+            "Xong rồi, đỉnh của chóp 🎉",
+            "Quá dữ, mèo bái phục 🙀",
+            "Một việc nữa bay màu, giỏi ghê ✨",
+            "Xong! Cho mèo xin miếng cá ăn mừng 🐟",
+            "Chốt đơn! Việc này không làm khó được bạn 💪",
+        ].randomElement() ?? "Đã xong"
+    }
+
+    static var overdueTitle: String {
+        guard enabled else { return "Quá hạn" }
+        return daily([
+            "Quá hạn rồi kìa, mèo nhìn bạn đó 👀",
+            "Quá hạn nè, mèo chờ hơi lâu rồi 🐱",
+            "Mấy việc này đang dỗi vì bị quên đó 😾",
+        ])
+    }
+
+    static func snoozeLabel(minutes: Int) -> String {
+        enabled ? "Lùi \(minutes) phút 😴" : "Lùi \(minutes) phút"
+    }
+
+    static var snoozeCaption: String {
+        enabled ? "Ngủ nướng thêm ít phút, mèo canh cho 😴" : "Báo lại sau ít phút"
+    }
+
+    static func greeting(now: Date = Date()) -> String {
+        let hour = Calendar.current.component(.hour, from: now)
+        if !enabled {
+            switch hour {
+            case 5..<11: return "Chào buổi sáng"
+            case 11..<14: return "Chào buổi trưa"
+            case 14..<18: return "Chào buổi chiều"
+            case 18..<23: return "Chào buổi tối"
+            default: return "Đã khuya rồi"
+            }
+        }
+        switch hour {
+        case 5..<11: return daily(["Sáng rồi, mèo dậy trước bạn đó 🌤️",
+                                    "Chào buổi sáng, cà phê đâu rồi? ☕"])
+        case 11..<14: return daily(["Trưa rồi, ăn gì chưa bạn ơi 🍚",
+                                     "Giờ cơm trưa, mèo cũng đói rồi 🐟"])
+        case 14..<18: return daily(["Chiều rồi, cố thêm chút nữa thôi 💪",
+                                     "Buổi chiều buồn ngủ, mèo hiểu mà 😴"])
+        case 18..<23: return daily(["Tối rồi, xong việc là được nghỉ 🌙",
+                                     "Buổi tối chill thôi, đừng quên việc nhé ✨"])
+        default: return daily(["Khuya rồi, mèo giục đi ngủ đó 🦉",
+                               "Giờ này còn thức, mèo nể luôn 😴"])
+        }
+    }
+
+    static func alarmLine(urgent: Bool) -> String {
+        if urgent {
+            return enabled ? "Việc gấp đó, xử lý xong mèo thưởng cá 🐟"
+                           : "Việc khẩn cấp, cần xử lý ngay"
+        }
+        guard enabled else { return "Đến giờ rồi" }
+        return [
+            "Dậy đi, việc đang chờ, mèo không làm hộ đâu 🐱",
+            "Đến giờ rồi nè, mèo gõ chuông mỏi tay rồi 🔔",
+            "Việc gọi bạn đó, mèo chỉ đưa thư thôi 📩",
+            "Bắt đầu thôi, xong sớm nghỉ sớm 🎉",
+        ].randomElement() ?? "Đến giờ rồi"
+    }
+
+    static func notificationSubtitle() -> String {
+        guard enabled else { return "Đến giờ rồi" }
+        return daily([
+            "Đến giờ rồi nè, mèo gõ chuông đó 🔔",
+            "Việc gọi bạn kìa, mèo đưa thư thôi 📩",
+            "Tới giờ rồi, đừng để mèo chờ 👀",
+        ])
+    }
+
+    static func mascotTap() -> String {
+        guard enabled else { return "Meo!" }
+        return [
+            "Meo! Chạm nữa là mèo tính phí đó 🐱",
+            "Đừng chọc mèo, mèo đang canh việc cho bạn 👀",
+            "Mèo tin bạn làm được, cố lên 💪",
+            "Uống miếng nước đi, mèo nhắc đó 💧",
+            "Xong việc sớm, mèo cho ngủ nướng 😴",
+            "Mèo đẹp trai nhất kho meme này đó 😎",
+        ].randomElement() ?? "Meo!"
+    }
+}
+
+/// Random meme sticker + funny line that pops when an item is completed.
+struct CompletionReactionView: View {
+    let trigger: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var visible = false
+    @State private var sticker: Sticker = .catCelebrate
+    @State private var line = ""
+    @State private var hideTask: Task<Void, Never>?
+
+    var body: some View {
+        Group {
+            if visible {
+                VStack(spacing: 6) {
+                    StickerAnimatedImage(sticker: sticker, size: 110)
+                    Text(line)
+                        .font(.subheadline.weight(.bold))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(Color(.secondarySystemGroupedBackground),
+                                    in: Capsule())
+                        .shadow(radius: 8, y: 3)
+                }
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
+        }
+        .allowsHitTesting(false)
+        .onChange(of: trigger) { _, _ in
+            guard trigger > 0 else { return }
+            sticker = [.catCelebrate, .catParty, .party, .catDone, .excited, .catLove]
+                .randomElement() ?? .catCelebrate
+            line = FunnyCopy.completion()
+            hideTask?.cancel()
+            withAnimation(reduceMotion ? .easeOut(duration: 0.2)
+                                       : .spring(response: 0.45, dampingFraction: 0.55)) {
+                visible = true
+            }
+            hideTask = Task {
+                try? await Task.sleep(nanoseconds: 1_900_000_000)
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeOut(duration: 0.3)) { visible = false }
+            }
+        }
+    }
+}

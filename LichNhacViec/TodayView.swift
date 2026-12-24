@@ -3,8 +3,11 @@ import UIKit
 
 struct TodayView: View {
     @EnvironmentObject private var store: Store
+    @AppStorage("funnyMode") private var funnyMode = true
     @State private var editingItem: ReminderItem?
     @State private var quickText = ""
+    @State private var mascotLine: String?
+    @State private var mascotTaps = 0
     @FocusState private var quickFocused: Bool
 
     private var today: Date { Date() }
@@ -24,7 +27,7 @@ struct TodayView: View {
                         nextAlarmCard(next).entrance(2)
                     }
                     if !store.overdue.isEmpty {
-                        section(title: "Quá hạn", items: store.overdue, color: .red).entrance(3)
+                        section(title: FunnyCopy.overdueTitle, items: store.overdue, color: .red).entrance(3)
                     }
                     if !store.dueToday.isEmpty {
                         section(title: "Hôm nay", items: store.dueToday, color: .primary).entrance(4)
@@ -39,7 +42,7 @@ struct TodayView: View {
                         Card {
                             VStack(spacing: 8) {
                                 StickerAnimatedImage(sticker: .catCelebrate, size: 124)
-                                Text("Không còn việc nào chưa xử lý")
+                                Text(FunnyCopy.empty(plain: "Không còn việc nào chưa xử lý"))
                                     .font(.headline)
                                 Text("Bấm nút + để thêm việc quan trọng, app sẽ tự nhắc đúng giờ kể cả khi đóng.")
                                     .font(.subheadline)
@@ -55,6 +58,7 @@ struct TodayView: View {
             }
             .background(Color(.systemGroupedBackground))
             .overlay { ConfettiView(trigger: store.completionCount) }
+            .overlay { CompletionReactionView(trigger: store.completionCount) }
             .sensoryFeedback(.success, trigger: store.completionCount)
             .navigationTitle("Hôm nay")
             .sheet(item: $editingItem) { item in
@@ -74,6 +78,9 @@ struct TodayView: View {
             Text(lunarLine)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            Text(FunnyCopy.greeting())
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.accentColor)
         }
     }
 
@@ -187,6 +194,7 @@ struct TodayView: View {
 
     private var progressCard: some View {
         Card {
+          VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 16) {
                 ProgressRing(fraction: store.todayFraction, size: 68)
                 VStack(alignment: .leading, spacing: 4) {
@@ -201,9 +209,33 @@ struct TodayView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                StickerAnimatedImage(sticker: store.todayFraction >= 1 && store.todayTotal > 0
-                                     ? .catCelebrate : .happy, size: 58)
+                Button {
+                    mascotTaps += 1
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.55)) {
+                        mascotLine = FunnyCopy.mascotTap()
+                    }
+                } label: {
+                    StickerAnimatedImage(sticker: store.todayFraction >= 1 && store.todayTotal > 0
+                                         ? .catCelebrate : .happy, size: 58)
+                        .scaleEffect(mascotTaps % 2 == 0 ? 1 : 1.18)
+                        .rotationEffect(.degrees(mascotTaps % 2 == 0 ? 0 : -6))
+                        .animation(.spring(response: 0.35, dampingFraction: 0.45),
+                                   value: mascotTaps)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Chạm vào mèo")
+                .sensoryFeedback(.impact(weight: .light), trigger: mascotTaps)
             }
+            if let mascotLine {
+                Text(mascotLine)
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(Color.accentColor.opacity(0.12), in: Capsule())
+                    .transition(.scale(scale: 0.7).combined(with: .opacity))
+                    .padding(.top, 10)
+            }
+          }
         }
     }
 

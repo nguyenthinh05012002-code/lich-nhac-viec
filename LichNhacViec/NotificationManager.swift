@@ -33,10 +33,19 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
 
     func setUp() {
         center.delegate = self
-        let done = UNNotificationAction(identifier: "DONE", title: "Đã xong", options: [.foreground])
-        let snooze5 = UNNotificationAction(identifier: "SNOOZE_5", title: "Báo lại 5 phút", options: [])
-        let snooze10 = UNNotificationAction(identifier: "SNOOZE_10", title: "Báo lại 10 phút", options: [])
-        let snooze30 = UNNotificationAction(identifier: "SNOOZE_30", title: "Báo lại 30 phút", options: [])
+        let funny = FunnyCopy.enabled
+        let done = UNNotificationAction(identifier: "DONE",
+                                        title: funny ? "Đã xong 🎉" : "Đã xong",
+                                        options: [.foreground])
+        let snooze5 = UNNotificationAction(identifier: "SNOOZE_5",
+                                           title: funny ? "Báo lại 5 phút 😴" : "Báo lại 5 phút",
+                                           options: [])
+        let snooze10 = UNNotificationAction(identifier: "SNOOZE_10",
+                                            title: funny ? "Báo lại 10 phút 😴" : "Báo lại 10 phút",
+                                            options: [])
+        let snooze30 = UNNotificationAction(identifier: "SNOOZE_30",
+                                            title: funny ? "Báo lại 30 phút 😴" : "Báo lại 30 phút",
+                                            options: [])
         let category = UNNotificationCategory(
             identifier: Self.categoryID,
             actions: [done, snooze5, snooze10, snooze30],
@@ -185,7 +194,7 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
                 : "Khẩn cấp! Đến giờ rồi nè!"
         } else {
             content.title = item.isImportant ? "⭐ \(item.title)" : "🔔 \(item.title)"
-            content.subtitle = "Đến giờ rồi nè!"
+            content.subtitle = FunnyCopy.notificationSubtitle()
         }
         attachBell(to: content, sticker: item.urgent ? .catUrgent : item.sticker,
                    customGIFName: item.customGIFName)

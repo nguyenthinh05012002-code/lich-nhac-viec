@@ -6,6 +6,7 @@ struct SettingsView: View {
     @AppStorage("accentTheme") private var accentRaw = AccentTheme.blue.rawValue
     @AppStorage("appearance") private var appearanceRaw = AppearanceMode.system.rawValue
     @AppStorage("defaultSound") private var defaultSoundRaw = AlarmSound.chime.rawValue
+    @AppStorage("funnyMode") private var funnyMode = true
 
     var body: some View {
         NavigationStack {
@@ -76,6 +77,24 @@ struct SettingsView: View {
                     Text("Báo thức")
                 } footer: {
                     Text("App tự kêu đúng giờ kể cả khi đóng. Bản ký miễn phí cần gia hạn mỗi 7 ngày bằng AltStore trên máy tính.")
+                }
+                Section {
+                    Toggle(isOn: $funnyMode) {
+                        Label("Chế độ hài bựa", systemImage: "face.smiling")
+                    }
+                    .onChange(of: funnyMode) { _, _ in
+                        // Refresh notification action labels to match.
+                        NotificationManager.shared.setUp()
+                    }
+                    if funnyMode {
+                        Text("Mèo sẽ cà khịa nhẹ nhàng khắp app 🐱")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("Vui vẻ")
+                } footer: {
+                    Text("Bật: câu chữ hài hước, mèo phản ứng khi xong việc. Tắt: chữ nghiêm túc, gọn gàng.")
                 }
                 Section {
                     NavigationLink {

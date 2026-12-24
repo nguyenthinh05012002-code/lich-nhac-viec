@@ -18,6 +18,7 @@ struct AlarmView: View {
     @State private var shake = false
     @State private var player: AVAudioPlayer?
     @State private var hapticTimer: Timer?
+    @State private var funnyLine = ""
 
     var body: some View {
         ZStack {
@@ -53,6 +54,12 @@ struct AlarmView: View {
                         .font(.title2.weight(.semibold))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
+                    if !funnyLine.isEmpty {
+                        Text(funnyLine)
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(.white.opacity(0.9))
+                            .multilineTextAlignment(.center)
+                    }
                     Text("\(DateFmt.full(item.dueDate)) · \(LunarCalendar.from(item.dueDate).text)")
                         .font(.subheadline)
                         .foregroundStyle(.white.opacity(0.7))
@@ -94,7 +101,7 @@ struct AlarmView: View {
                             .buttonStyle(ElasticButtonStyle())
                         }
                     }
-                    Text("Báo lại sau ít phút")
+                    Text(FunnyCopy.snoozeCaption)
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.55))
                 }
@@ -146,6 +153,7 @@ struct AlarmView: View {
     }
 
     private func start() {
+        funnyLine = FunnyCopy.alarmLine(urgent: item.urgent)
         withAnimation(.spring(response: 0.5, dampingFraction: 0.62)) {
             appeared = true
         }

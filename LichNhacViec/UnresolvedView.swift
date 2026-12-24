@@ -2,6 +2,7 @@ import SwiftUI
 
 struct UnresolvedView: View {
     @EnvironmentObject private var store: Store
+    @AppStorage("funnyMode") private var funnyMode = true
     @State private var filter: Filter = .all
     @State private var search = ""
     @State private var editingItem: ReminderItem?
@@ -82,7 +83,7 @@ struct UnresolvedView: View {
                                         Button {
                                             store.snooze(item, minutes: 30)
                                         } label: {
-                                            Label("Lùi 30 phút", systemImage: "clock.arrow.circlepath")
+                                            Label(FunnyCopy.snoozeLabel(minutes: 30), systemImage: "clock.arrow.circlepath")
                                         }
                                         .tint(.orange)
                                     }
@@ -95,6 +96,9 @@ struct UnresolvedView: View {
                 }
             }
             .background(Color(.systemGroupedBackground))
+            .overlay { ConfettiView(trigger: store.completionCount) }
+            .overlay { CompletionReactionView(trigger: store.completionCount) }
+            .sensoryFeedback(.success, trigger: store.completionCount)
             .navigationTitle("Chưa xử lý")
             .searchable(text: $search, prompt: "Tìm việc")
             .sheet(item: $editingItem) { item in
@@ -106,10 +110,10 @@ struct UnresolvedView: View {
 
     private var emptyText: String {
         switch filter {
-        case .all: return "Không còn việc chưa xử lý"
-        case .important: return "Chưa có việc quan trọng"
-        case .withAlarm: return "Chưa có báo thức sắp kêu"
-        case .done: return "Chưa có việc đã xong"
+        case .all: return FunnyCopy.empty(plain: "Không còn việc chưa xử lý")
+        case .important: return funnyMode ? "Chưa có việc quan trọng, mèo thong thả 🐱" : "Chưa có việc quan trọng"
+        case .withAlarm: return funnyMode ? "Chưa có báo thức, chuông đang ngủ 😴" : "Chưa có báo thức sắp kêu"
+        case .done: return funnyMode ? "Chưa xong việc nào, mèo chờ tin vui 👀" : "Chưa có việc đã xong"
         }
     }
 }
