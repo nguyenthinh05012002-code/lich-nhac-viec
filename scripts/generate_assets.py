@@ -188,3 +188,41 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+def _ci_diagnostic() -> None:
+    """On CI, pre-run xcodebuild and surface errors as annotations.
+
+    The workflow's own xcodebuild step log is not readable without auth;
+    annotations are. This makes compile errors visible via the public API.
+    """
+    import os, subprocess
+    if not os.environ.get("GITHUB_ACTIONS"):
+        return
+    cmd = ["xcodebuild", "-project", "LichNhacViec.xcodeproj",
+           "-target", "LichNhacViec", "-configuration", "Release",
+           "-sdk", "iphoneos", "-derivedDataPath", "/tmp/DDdiag",
+           "CODE_SIGNING_ALLOWED=NO", "CODE_SIGNING_REQUIRED=NO",
+           "CODE_SIGN_IDENTITY=", "DEVELOPMENT_TEAM=", "build"]
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+        out = (p.stdout or "") + (p.stderr or "")
+        print(f"::notice::diagnostic xcodebuild exit={p.returncode}")
+        shown = 0
+        for line in out.splitlines():
+            if "error:" in line or "BUILD FAILED" in line or "BUILD SUCCEEDED" in line:
+                msg = line.strip().replace("%", "%25").replace("\r", " ")[:900]
+                print(f"::error::{msg}")
+                shown += 1
+                if shown >= 30:
+                    break
+        if shown == 0:
+            for line in out.splitlines()[-15:]:
+                msg = line.strip().replace("%", "%25")[:900]
+                if msg:
+                    print(f"::error::tail: {msg}")
+    except Exception as e:  # never fail asset generation
+        print(f"::error::diagnostic exception {e}")
+
+
+_ci_diagnostic()
