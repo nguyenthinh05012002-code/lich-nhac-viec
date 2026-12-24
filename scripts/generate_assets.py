@@ -103,9 +103,14 @@ SS = 2
 
 
 class Canvas:
-    def __init__(self, size: int):
+    """RGBA canvas; transparent=True starts fully see-through (stickers)."""
+
+    def __init__(self, size: int, transparent: bool = False):
         self.size = size
-        self.px = bytearray(size * size * 3)
+        self.px = bytearray(size * size * 4)
+        if not transparent:
+            for i in range(3, len(self.px), 4):
+                self.px[i] = 255
 
     def _span(self, y: int, x0: int, x1: int, color, alpha: float = 1.0):
         if y < 0 or y >= self.size:
@@ -113,16 +118,21 @@ class Canvas:
         x0 = max(0, x0); x1 = min(self.size, x1)
         if x1 <= x0:
             return
-        base = (y * self.size + x0) * 3
+        base = (y * self.size + x0) * 4
         n = x1 - x0
         if alpha >= 1.0:
-            self.px[base:base + n * 3] = bytes(color) * n
+            self.px[base:base + n * 4] = bytes((*color, 255)) * n
         else:
             inv = 1.0 - alpha
-            for i in range(base, base + n * 3, 3):
-                self.px[i] = int(color[0] * alpha + self.px[i] * inv)
-                self.px[i + 1] = int(color[1] * alpha + self.px[i + 1] * inv)
-                self.px[i + 2] = int(color[2] * alpha + self.px[i + 2] * inv)
+            for i in range(base, base + n * 4, 4):
+                old_a = self.px[i + 3] / 255.0
+                out_a = alpha + old_a * inv
+                if out_a <= 0:
+                    continue
+                for ch in range(3):
+                    self.px[i + ch] = int(
+                        (color[ch] * alpha + self.px[i + ch] * old_a * inv) / out_a)
+                self.px[i + 3] = int(out_a * 255)
 
     def gradient(self, top, bottom):
         for y in range(self.size):
@@ -200,13 +210,22 @@ class Canvas:
         for y in range(out_size):
             raw.append(0)
             for x in range(out_size):
-                for ch in range(3):
-                    s = 0
-                    for dy in range(SS):
-                        base = ((y * SS + dy) * self.size + x * SS) * 3 + ch
-                        for dx in range(SS):
-                            s += self.px[base + dx * 3]
-                    raw.append(s // (SS * SS))
+                # Alpha-weighted average so transparent edges stay clean.
+                acc = [0.0, 0.0, 0.0]
+                alpha_sum = 0
+                for dy in range(SS):
+                    for dx in range(SS):
+                        base = ((y * SS + dy) * self.size + x * SS + dx) * 4
+                        a = self.px[base + 3]
+                        alpha_sum += a
+                        for ch in range(3):
+                            acc[ch] += self.px[base + ch] * a
+                if alpha_sum:
+                    for ch in range(3):
+                        raw.append(int(acc[ch] / alpha_sum))
+                else:
+                    raw.extend((0, 0, 0))
+                raw.append(alpha_sum // (SS * SS))
         return bytes(raw)
 
 
@@ -219,7 +238,7 @@ def write_png_canvas(path: Path, canvas: Canvas) -> None:
                 + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF))
 
     png = (b"\x89PNG\r\n\x1a\n"
-           + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+           + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
            + chunk(b"IDAT", zlib.compress(raw, 9))
            + chunk(b"IEND", b""))
     path.write_bytes(png)
@@ -239,7 +258,7 @@ CHEEK = (255, 150, 140)
 DOT = (232, 222, 210)
 
 
-def draw_bell(cv: Canvas, cx: float, cy: float, s: float):
+def draw_bell(cv: Canvas, cx: float, cy: float, s: float, mood: str = "happy"):
     """Cute bell mascot centred at (cx, cy); s = half-width in canvas px."""
     # soft shadow
     cv.ellipse(cx, cy + s * 1.18, s * 0.72, s * 0.14, (214, 180, 150), alpha=0.55)
@@ -255,17 +274,144 @@ def draw_bell(cv: Canvas, cx: float, cy: float, s: float):
     # knob
     cv.circle(cx, cy - s * 1.02, s * 0.17, BELL_DARK)
     cv.circle(cx - s * 0.05, cy - s * 1.08, s * 0.06, BELL_LIGHT)
-    # face: happy closed-arc eyes, smile, cheeks
-    for ex in (-0.34, 0.34):
-        cv.arc(cx + ex * s, cy + s * 0.06, s * 0.13, s * 0.075,
-               math.pi * 1.08, math.pi * 1.92, INK)
-    cv.arc(cx, cy + s * 0.14, s * 0.20, s * 0.08, math.pi * 0.15, math.pi * 0.85, INK)
+    # face by mood
+    if mood in ("sleepy", "study"):
+        for ex in (-0.34, 0.34):  # closed downward arcs
+            cv.arc(cx + ex * s, cy - s * 0.02, s * 0.13, s * 0.07,
+                   math.pi * 0.12, math.pi * 0.88, INK)
+    elif mood == "love":
+        for ex in (-0.34, 0.34):
+            draw_heart(cv, cx + ex * s, cy + s * 0.02, s * 0.15, RED)
+    elif mood in ("excited", "party", "workout"):
+        for ex in (-0.34, 0.34):  # open shiny eyes
+            cv.ellipse(cx + ex * s, cy + s * 0.02, s * 0.10, s * 0.14, INK)
+            cv.circle(cx + ex * s - s * 0.03, cy - s * 0.03, s * 0.035, WHITE)
+    else:
+        for ex in (-0.34, 0.34):  # happy closed-arc eyes
+            cv.arc(cx + ex * s, cy + s * 0.06, s * 0.13, s * 0.075,
+                   math.pi * 1.08, math.pi * 1.92, INK)
+    if mood == "sleepy":
+        cv.circle(cx, cy + s * 0.34, s * 0.09, INK)  # little o mouth
+    elif mood in ("excited", "party"):
+        cv.ellipse(cx, cy + s * 0.30, s * 0.17, s * 0.14, INK)  # open smile
+        cv.ellipse(cx, cy + s * 0.37, s * 0.11, s * 0.07, CHEEK)
+    else:
+        cv.arc(cx, cy + s * 0.14, s * 0.20, s * 0.08, math.pi * 0.15, math.pi * 0.85, INK)
     cv.ellipse(cx - s * 0.56, cy + s * 0.30, s * 0.16, s * 0.10, CHEEK, alpha=0.8)
     cv.ellipse(cx + s * 0.56, cy + s * 0.30, s * 0.16, s * 0.10, CHEEK, alpha=0.8)
     # sparkles
     cv.sparkle(cx - s * 1.28, cy - s * 0.55, s * 0.20, BELL)
     cv.sparkle(cx + s * 1.30, cy - s * 0.30, s * 0.15, RED)
     cv.sparkle(cx + s * 1.18, cy + s * 0.55, s * 0.11, BELL_DARK)
+
+
+def draw_heart(cv: Canvas, cx: float, cy: float, s: float, color):
+    cv.circle(cx - s * 0.45, cy - s * 0.25, s * 0.52, color)
+    cv.circle(cx + s * 0.45, cy - s * 0.25, s * 0.52, color)
+    cv.polygon([(cx - s * 0.92, cy - s * 0.05), (cx + s * 0.92, cy - s * 0.05),
+                (cx, cy + s * 1.05)], color)
+
+
+def draw_cat(cv: Canvas, cx: float, cy: float, s: float, sleepy: bool = False):
+    """Calendar cat: cream cat head, red bow, tiny calendar page below."""
+    fur = (255, 241, 222)
+    fur_dark = (240, 205, 165)
+    # ears
+    for sign in (-1, 1):
+        cv.polygon([(cx + sign * s * 0.78, cy - s * 0.42),
+                    (cx + sign * s * 0.92, cy - s * 1.05),
+                    (cx + sign * s * 0.28, cy - s * 0.78)], fur)
+        cv.polygon([(cx + sign * s * 0.70, cy - s * 0.55),
+                    (cx + sign * s * 0.80, cy - s * 0.92),
+                    (cx + sign * s * 0.42, cy - s * 0.72)], CHEEK)
+    cv.ellipse(cx, cy, s * 0.92, s * 0.80, fur)
+    # forehead stripes
+    for dx in (-0.28, 0.0, 0.28):
+        cv.capsule(cx + dx * s, cy - s * 0.72, cx + dx * s, cy - s * 0.48,
+                   s * 0.045, fur_dark)
+    # eyes
+    for ex in (-0.36, 0.36):
+        if sleepy:
+            cv.arc(cx + ex * s, cy - s * 0.10, s * 0.13, s * 0.07,
+                   math.pi * 0.12, math.pi * 0.88, INK)
+        else:
+            cv.ellipse(cx + ex * s, cy - s * 0.05, s * 0.10, s * 0.15, INK)
+            cv.circle(cx + ex * s - s * 0.03, cy - s * 0.11, s * 0.035, WHITE)
+    # nose + mouth + whiskers + cheeks
+    cv.polygon([(cx - s * 0.09, cy + s * 0.16), (cx + s * 0.09, cy + s * 0.16),
+                (cx, cy + s * 0.27)], RED)
+    cv.arc(cx - s * 0.11, cy + s * 0.24, s * 0.11, s * 0.05,
+           math.pi * 0.1, math.pi * 0.9, INK)
+    cv.arc(cx + s * 0.11, cy + s * 0.24, s * 0.11, s * 0.05,
+           math.pi * 0.1, math.pi * 0.9, INK)
+    for sign in (-1, 1):
+        for dy in (0.08, 0.24):
+            cv.capsule(cx + sign * s * 0.55, cy + dy * s,
+                       cx + sign * s * 1.05, cy + (dy - 0.06) * s, s * 0.025, fur_dark)
+        cv.ellipse(cx + sign * s * 0.60, cy + s * 0.28, s * 0.16, s * 0.10, CHEEK, alpha=0.8)
+    # red bow on right ear
+    bx, by = cx + s * 0.72, cy - s * 0.88
+    cv.polygon([(bx, by), (bx - s * 0.34, by - s * 0.20), (bx - s * 0.34, by + s * 0.20)], RED)
+    cv.polygon([(bx, by), (bx + s * 0.34, by - s * 0.20), (bx + s * 0.34, by + s * 0.20)], RED)
+    cv.circle(bx, by, s * 0.11, RED_DARK)
+
+
+def make_sticker(kind: str) -> Canvas:
+    """Original cute sticker, transparent background, white blob outline."""
+    size = 512 * SS
+    cv = Canvas(size, transparent=True)
+    u = size / 512.0
+    # white sticker blob + soft shadow
+    cv.ellipse(256 * u, 272 * u, 196 * u, 188 * u, (210, 180, 155), alpha=0.35)
+    cv.ellipse(256 * u, 256 * u, 202 * u, 196 * u, WHITE)
+    cv.ellipse(256 * u, 256 * u, 182 * u, 176 * u, (255, 246, 233))
+    cx, cy, s = 256 * u, 262 * u, 118 * u
+    if kind == "cat":
+        draw_cat(cv, cx, cy - 18 * u, s)
+    elif kind == "cat-sleepy":
+        draw_cat(cv, cx, cy - 8 * u, s, sleepy=True)
+        cv.sparkle(cx + 128 * u, cy - 128 * u, 26 * u, (120, 170, 255))
+    else:
+        draw_bell(cv, cx, cy, s, mood=kind)
+        if kind == "sleepy":
+            cv.sparkle(cx + 130 * u, cy - 120 * u, 24 * u, (120, 170, 255))
+            cv.circle(cx + 96 * u, cy - 86 * u, 13 * u, (160, 200, 255))
+        elif kind == "love":
+            draw_heart(cv, cx - 128 * u, cy - 104 * u, 30 * u, RED)
+            draw_heart(cv, cx + 132 * u, cy - 70 * u, 22 * u, CHEEK)
+        elif kind == "party":
+            # party hat + confetti dots
+            cv.polygon([(cx - 52 * u, cy - 118 * u), (cx + 52 * u, cy - 118 * u),
+                        (cx + 14 * u, cy - 212 * u)], RED)
+            cv.circle(cx + 14 * u, cy - 214 * u, 20 * u, (255, 205, 92))
+            for i, (dx, dy) in enumerate([(-150, -60), (150, -110), (-140, 80), (145, 60)]):
+                cv.circle(cx + dx * u, cy + dy * u, 11 * u,
+                          [RED, (70, 190, 120), (70, 150, 255), BELL][i])
+        elif kind == "study":
+            # open book
+            cv.rounded_rect(cx - 92 * u, cy + 78 * u, 184 * u, 74 * u, 16 * u, (70, 150, 255))
+            cv.rounded_rect(cx - 80 * u, cy + 88 * u, 72 * u, 54 * u, 10 * u, WHITE)
+            cv.rounded_rect(cx + 8 * u, cy + 88 * u, 72 * u, 54 * u, 10 * u, WHITE)
+        elif kind == "workout":
+            # headband + dumbbell
+            cv.arc(cx, cy - 34 * u, 92 * u, 30 * u, math.pi * 1.12, math.pi * 1.88, RED)
+            cv.rounded_rect(cx - 128 * u, cy + 96 * u, 256 * u, 26 * u, 13 * u, INK)
+            for dx in (-128, -96, 78, 110):
+                cv.rounded_rect(cx + dx * u, cy + 70 * u, 26 * u, 78 * u, 10 * u, (90, 90, 100))
+        elif kind == "water":
+            # water drop buddy
+            dx, dy = cx + 118 * u, cy + 74 * u
+            cv.polygon([(dx, dy - 62 * u), (dx - 40 * u, dy + 18 * u),
+                        (dx + 40 * u, dy + 18 * u)], (90, 185, 255))
+            cv.ellipse(dx, dy + 22 * u, 42 * u, 40 * u, (90, 185, 255))
+            cv.circle(dx - 14 * u, dy + 18 * u, 6 * u, INK)
+            cv.circle(dx + 14 * u, dy + 18 * u, 6 * u, INK)
+            cv.arc(dx, dy + 26 * u, 13 * u, 5 * u, math.pi * 0.15, math.pi * 0.85, INK)
+    return cv
+
+
+STICKERS = ["happy", "sleepy", "excited", "love", "party",
+            "study", "workout", "water", "cat", "cat-sleepy"]
 
 
 def make_icon() -> Canvas:
@@ -308,6 +454,10 @@ def main() -> None:
     bell_path = APP_DIR / "bell.png"
     write_png_canvas(bell_path, make_bell_attachment())
     print(f"bell -> {bell_path}")
+    for kind in STICKERS:
+        path = APP_DIR / f"sticker-{kind}.png"
+        write_png_canvas(path, make_sticker(kind))
+        print(f"sticker -> {path}")
     for name, maker in (("chime", make_chime), ("beeps", make_beeps),
                         ("marimba", make_marimba)):
         path = APP_DIR / f"{name}.wav"

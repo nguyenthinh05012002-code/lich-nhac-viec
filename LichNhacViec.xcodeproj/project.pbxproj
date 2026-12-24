@@ -24,6 +24,19 @@
 		AA0000000000000000000046 /* beeps.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000015 /* beeps.wav */; };
 		AA0000000000000000000047 /* marimba.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000016 /* marimba.wav */; };
 		AA0000000000000000000051 /* bell.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000050 /* bell.png */; };
+		AA0000000000000000000070 /* Features.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000060 /* Features.swift */; };
+		AA0000000000000000000071 /* FocusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000061 /* FocusView.swift */; };
+		AA0000000000000000000072 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000062 /* SettingsView.swift */; };
+		AA0000000000000000000100 /* sticker-happy.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000080 /* sticker-happy.png */; };
+		AA0000000000000000000101 /* sticker-sleepy.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000081 /* sticker-sleepy.png */; };
+		AA0000000000000000000102 /* sticker-excited.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000082 /* sticker-excited.png */; };
+		AA0000000000000000000103 /* sticker-love.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000083 /* sticker-love.png */; };
+		AA0000000000000000000104 /* sticker-party.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000084 /* sticker-party.png */; };
+		AA0000000000000000000105 /* sticker-study.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000085 /* sticker-study.png */; };
+		AA0000000000000000000106 /* sticker-workout.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000086 /* sticker-workout.png */; };
+		AA0000000000000000000107 /* sticker-water.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000087 /* sticker-water.png */; };
+		AA0000000000000000000108 /* sticker-cat.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000088 /* sticker-cat.png */; };
+		AA0000000000000000000109 /* sticker-cat-sleepy.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000089 /* sticker-cat-sleepy.png */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -45,6 +58,19 @@
 		AA0000000000000000000015 /* beeps.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = beeps.wav; sourceTree = "<group>"; };
 		AA0000000000000000000016 /* marimba.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = marimba.wav; sourceTree = "<group>"; };
 		AA0000000000000000000050 /* bell.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = bell.png; sourceTree = "<group>"; };
+		AA0000000000000000000060 /* Features.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features.swift; sourceTree = "<group>"; };
+		AA0000000000000000000061 /* FocusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000062 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000080 /* sticker-happy.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-happy.png; sourceTree = "<group>"; };
+		AA0000000000000000000081 /* sticker-sleepy.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-sleepy.png; sourceTree = "<group>"; };
+		AA0000000000000000000082 /* sticker-excited.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-excited.png; sourceTree = "<group>"; };
+		AA0000000000000000000083 /* sticker-love.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-love.png; sourceTree = "<group>"; };
+		AA0000000000000000000084 /* sticker-party.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-party.png; sourceTree = "<group>"; };
+		AA0000000000000000000085 /* sticker-study.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-study.png; sourceTree = "<group>"; };
+		AA0000000000000000000086 /* sticker-workout.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-workout.png; sourceTree = "<group>"; };
+		AA0000000000000000000087 /* sticker-water.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-water.png; sourceTree = "<group>"; };
+		AA0000000000000000000088 /* sticker-cat.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-cat.png; sourceTree = "<group>"; };
+		AA0000000000000000000089 /* sticker-cat-sleepy.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-cat-sleepy.png; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -86,6 +112,19 @@
 				AA0000000000000000000015 /* beeps.wav */,
 				AA0000000000000000000016 /* marimba.wav */,
 				AA0000000000000000000050 /* bell.png */,
+				AA0000000000000000000060 /* Features.swift */,
+				AA0000000000000000000061 /* FocusView.swift */,
+				AA0000000000000000000062 /* SettingsView.swift */,
+				AA0000000000000000000080 /* sticker-happy.png */,
+				AA0000000000000000000081 /* sticker-sleepy.png */,
+				AA0000000000000000000082 /* sticker-excited.png */,
+				AA0000000000000000000083 /* sticker-love.png */,
+				AA0000000000000000000084 /* sticker-party.png */,
+				AA0000000000000000000085 /* sticker-study.png */,
+				AA0000000000000000000086 /* sticker-workout.png */,
+				AA0000000000000000000087 /* sticker-water.png */,
+				AA0000000000000000000088 /* sticker-cat.png */,
+				AA0000000000000000000089 /* sticker-cat-sleepy.png */,
 			);
 			path = LichNhacViec;
 			sourceTree = "<group>";
@@ -161,6 +200,16 @@
 				AA0000000000000000000046 /* beeps.wav in Resources */,
 				AA0000000000000000000047 /* marimba.wav in Resources */,
 				AA0000000000000000000051 /* bell.png in Resources */,
+				AA0000000000000000000100 /* sticker-happy.png in Resources */,
+				AA0000000000000000000101 /* sticker-sleepy.png in Resources */,
+				AA0000000000000000000102 /* sticker-excited.png in Resources */,
+				AA0000000000000000000103 /* sticker-love.png in Resources */,
+				AA0000000000000000000104 /* sticker-party.png in Resources */,
+				AA0000000000000000000105 /* sticker-study.png in Resources */,
+				AA0000000000000000000106 /* sticker-workout.png in Resources */,
+				AA0000000000000000000107 /* sticker-water.png in Resources */,
+				AA0000000000000000000108 /* sticker-cat.png in Resources */,
+				AA0000000000000000000109 /* sticker-cat-sleepy.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -183,6 +232,9 @@
 				AA0000000000000000000041 /* Store.swift in Sources */,
 				AA0000000000000000000042 /* LunarCalendar.swift in Sources */,
 				AA0000000000000000000043 /* NotificationManager.swift in Sources */,
+				AA0000000000000000000070 /* Features.swift in Sources */,
+				AA0000000000000000000071 /* FocusView.swift in Sources */,
+				AA0000000000000000000072 /* SettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

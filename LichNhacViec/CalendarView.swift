@@ -104,7 +104,7 @@ struct CalendarView: View {
         let lunar = LunarCalendar.from(day)
         let isToday = cal.isDateInToday(day)
         let isSelected = cal.isDate(day, inSameDayAs: selectedDay)
-        let hasItems = !store.items(on: day).isEmpty
+        let dayCount = store.items(on: day).count
         let special = lunar.day == 1 || lunar.day == 15
         return Button {
             withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
@@ -114,16 +114,21 @@ struct CalendarView: View {
             VStack(spacing: 1) {
                 Text("\(cal.component(.day, from: day))")
                     .font(.body.weight(isToday || isSelected ? .bold : .medium))
-                    .foregroundStyle(isSelected ? Color.white : (isToday ? Color.blue : Color.primary))
+                    .foregroundStyle(isSelected ? Color.white : (isToday ? Color.accentColor : Color.primary))
                     .frame(width: 34, height: 34)
                     .background(
-                        Circle().fill(isSelected ? Color.blue : Color.clear))
+                        Circle().fill(isSelected ? Color.accentColor : Color.clear))
                 Text(lunar.day == 1 ? "1/\(lunar.month)" : "\(lunar.day)")
                     .font(.caption2.weight(special ? .bold : .regular))
                     .foregroundStyle(special ? Color.red : Color.secondary)
-                Circle()
-                    .fill(hasItems ? Color.orange : Color.clear)
-                    .frame(width: 5, height: 5)
+                HStack(spacing: 3) {
+                    ForEach(0..<3, id: \.self) { i in
+                        Circle()
+                            .fill(i < dayCount ? Color.orange : Color.clear)
+                            .frame(width: 5, height: 5)
+                    }
+                }
+                .frame(height: 5)
             }
             .frame(height: 52)
         }
@@ -152,8 +157,11 @@ struct CalendarView: View {
             }
             if dayItems.isEmpty {
                 Card {
-                    Text("Ngày này chưa có việc nào.")
-                        .foregroundStyle(.secondary)
+                    HStack(spacing: 12) {
+                        StickerImage(sticker: .cat, size: 56)
+                        Text("Ngày này chưa có việc nào. Thêm một việc xinh xinh nhé!")
+                            .foregroundStyle(.secondary)
+                    }
                 }
             } else {
                 Card {

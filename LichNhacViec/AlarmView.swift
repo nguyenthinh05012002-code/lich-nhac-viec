@@ -100,7 +100,8 @@ struct AlarmView: View {
                             .delay(Double(i) * 0.5),
                         value: ringing)
             }
-            BellMascot(ringing: ringing)
+            StickerImage(sticker: item.sticker == .happy ? .excited : item.sticker, size: 170)
+                .shadow(color: .orange.opacity(0.35), radius: 24)
                 .rotationEffect(.degrees(ringing ? 9 : -9), anchor: .top)
                 .offset(y: ringing ? -6 : 4)
                 .animation(

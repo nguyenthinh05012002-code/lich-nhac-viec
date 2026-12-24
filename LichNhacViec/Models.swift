@@ -73,6 +73,14 @@ struct ReminderItem: Identifiable, Codable, Equatable {
     var sound: AlarmSound = .chime
     var isDone: Bool = false
     var createdAt: Date = Date()
+    /// Optional so old saved JSON (without these keys) still decodes.
+    var completedAt: Date? = nil
+    var emoji: String? = nil
+    var stickerID: String? = nil
+
+    var sticker: Sticker { stickerID.flatMap(Sticker.init(rawValue:)) ?? Sticker.suggested(for: title) }
+
+    var displayEmoji: String { emoji ?? ItemCategory.emoji(for: title) }
 
     var fireDate: Date { dueDate.addingTimeInterval(-TimeInterval(remindBefore.rawValue)) }
 

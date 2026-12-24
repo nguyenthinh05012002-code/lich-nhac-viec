@@ -17,6 +17,8 @@ struct ItemEditorView: View {
     @State private var repeatRule: RepeatRule
     @State private var sound: AlarmSound
     @State private var previewPlayer: AVAudioPlayer?
+    @State private var stickerRaw: String
+    @AppStorage("defaultSound") private var defaultSoundRaw = AlarmSound.chime.rawValue
 
     init(existing: ReminderItem? = nil, prefilledDate: Date? = nil) {
         self.existing = existing
@@ -28,17 +30,82 @@ struct ItemEditorView: View {
         _remindBefore = State(initialValue: existing?.remindBefore ?? .tenMinutes)
         _isImportant = State(initialValue: existing?.isImportant ?? false)
         _repeatRule = State(initialValue: existing?.repeatRule ?? .none)
-        _sound = State(initialValue: existing?.sound ?? .chime)
+        _sound = State(initialValue: existing?.sound
+            ?? AlarmSound(rawValue: UserDefaults.standard.string(forKey: "defaultSound") ?? "")
+            ?? .chime)
+        _stickerRaw = State(initialValue: existing?.sticker.rawValue ?? Sticker.happy.rawValue)
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Tên việc / ghi chú quan trọng", text: $title)
+                    TextField("Tên việc, ví dụ: mai 7h30 họp", text: $title)
                         .font(.body.weight(.medium))
+                        .onSubmit { applyQuickParse() }
+                    if QuickAddParser.parse(title).matched {
+                        Button {
+                            applyQuickParse()
+                        } label: {
+                            Label("Tự điền ngày giờ từ tên việc", systemImage: "wand.and.stars")
+                                .font(.subheadline.weight(.semibold))
+                        }
+                    }
                     TextField("Chi tiết (không bắt buộc)", text: $note, axis: .vertical)
                         .lineLimit(2...4)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(ItemCategory.suggestions, id: \.title) { suggestion in
+                                Button {
+                                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                                        title = suggestion.title
+                                        stickerRaw = Sticker.suggested(for: suggestion.title).rawValue
+                                    }
+                                } label: {
+                                    Text("\(suggestion.emoji) \(suggestion.title)")
+                                        .font(.subheadline.weight(.medium))
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 8)
+                                        .background(Color.secondary.opacity(0.12), in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                } header: {
+                    Text("Việc cần làm")
+                }
+                Section {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 12) {
+                            ForEach(Sticker.allCases) { sticker in
+                                Button {
+                                    withAnimation(.spring(response: 0.35, dampingFraction: 0.65)) {
+                                        stickerRaw = sticker.rawValue
+                                    }
+                                } label: {
+                                    VStack(spacing: 4) {
+                                        StickerImage(sticker: sticker, size: 62)
+                                            .scaleEffect(stickerRaw == sticker.rawValue ? 1.12 : 1)
+                                            .overlay {
+                                                if stickerRaw == sticker.rawValue {
+                                                    Circle().stroke(Color.accentColor, lineWidth: 3)
+                                                }
+                                            }
+                                        Text(sticker.label)
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                .sensoryFeedback(.selection, trigger: stickerRaw)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                } header: {
+                    Text("Sticker dễ thương")
                 }
                 Section {
                     DatePicker("Ngày giờ hẹn", selection: $dueDate)
@@ -105,12 +172,23 @@ struct ItemEditorView: View {
         item.isImportant = isImportant
         item.repeatRule = repeatRule
         item.sound = sound
+        item.stickerID = stickerRaw
         if existing == nil {
             store.add(item)
         } else {
             store.update(item)
         }
         dismiss()
+    }
+
+    private func applyQuickParse() {
+        let parsed = QuickAddParser.parse(title)
+        guard parsed.matched else { return }
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+            title = parsed.title
+            dueDate = parsed.date
+            stickerRaw = Sticker.suggested(for: parsed.title).rawValue
+        }
     }
 
     private func preview(_ sound: AlarmSound) {

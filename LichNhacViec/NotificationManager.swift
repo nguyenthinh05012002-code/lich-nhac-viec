@@ -132,7 +132,7 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         let content = UNMutableNotificationContent()
         content.title = item.isImportant ? "⭐ \(item.title)" : "🔔 \(item.title)"
         content.subtitle = "Đến giờ rồi nè!"
-        attachBell(to: content)
+        attachBell(to: content, sticker: item.sticker)
         let lunar = LunarCalendar.from(dueDate)
         var body = "Hẹn lúc \(DateFmt.time(dueDate)) · \(DateFmt.dayMonth(dueDate)) · \(lunar.text)"
         if !item.note.isEmpty { body += "\n\(item.note)" }
@@ -152,10 +152,13 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
     /// Attach the cute bell image so the notification shows a friendly
     /// picture (thumbnail on the banner, big when long-pressed).
     /// The system moves the file, so hand it a fresh copy each time.
-    private func attachBell(to content: UNMutableNotificationContent) {
-        guard let source = Bundle.main.url(forResource: "bell", withExtension: "png") else { return }
+    private func attachBell(to content: UNMutableNotificationContent, sticker: Sticker? = nil) {
+        let source = sticker.flatMap {
+            Bundle.main.url(forResource: $0.fileName, withExtension: "png")
+        } ?? Bundle.main.url(forResource: "bell", withExtension: "png")
+        guard let source else { return }
         let copy = FileManager.default.temporaryDirectory
-            .appendingPathComponent("bell-\(UUID().uuidString).png")
+            .appendingPathComponent("sticker-\(UUID().uuidString).png")
         do {
             try FileManager.default.copyItem(at: source, to: copy)
             content.attachments = [try UNNotificationAttachment(
@@ -163,6 +166,26 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         } catch {
             // Notification still works without the picture.
         }
+    }
+
+    /// Focus (Pomodoro) end notification; identifier kept across reschedules.
+    func scheduleFocusEnd(after seconds: TimeInterval, label: String) {
+        center.removePendingNotificationRequests(withIdentifiers: ["snooze-focus"])
+        let content = UNMutableNotificationContent()
+        content.title = "🎉 \(label)"
+        content.subtitle = "Giỏi lắm, nghỉ một chút nhé!"
+        content.body = "Phiên tập trung đã kết thúc."
+        attachBell(to: content, sticker: .party)
+        content.sound = notificationSound(for: .chime)
+        content.interruptionLevel = .timeSensitive
+        let trigger = UNTimeIntervalNotificationTrigger(
+            timeInterval: max(1, seconds), repeats: false)
+        center.add(UNNotificationRequest(
+            identifier: "snooze-focus", content: content, trigger: trigger))
+    }
+
+    func cancelFocusEnd() {
+        center.removePendingNotificationRequests(withIdentifiers: ["snooze-focus"])
     }
 
     private func notificationSound(for sound: AlarmSound) -> UNNotificationSound {

@@ -1,0 +1,94 @@
+import SwiftUI
+import UIKit
+
+struct SettingsView: View {
+    @EnvironmentObject private var store: Store
+    @AppStorage("accentTheme") private var accentRaw = AccentTheme.blue.rawValue
+    @AppStorage("appearance") private var appearanceRaw = AppearanceMode.system.rawValue
+    @AppStorage("defaultSound") private var defaultSoundRaw = AlarmSound.chime.rawValue
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    HStack(spacing: 14) {
+                        StickerImage(sticker: .cat, size: 64)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Lịch & Nhắc việc")
+                                .font(.headline)
+                            Text("🔥 Chuỗi \(store.streakDays) ngày · đã xong \(store.totalDone) việc")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+                Section {
+                    HStack(spacing: 14) {
+                        ForEach(AccentTheme.allCases) { theme in
+                            Button {
+                                withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
+                                    accentRaw = theme.rawValue
+                                }
+                            } label: {
+                                Circle()
+                                    .fill(theme.color)
+                                    .frame(width: 36, height: 36)
+                                    .overlay {
+                                        if accentRaw == theme.rawValue {
+                                            Image(systemName: "checkmark")
+                                                .font(.caption.weight(.bold))
+                                                .foregroundStyle(.white)
+                                        }
+                                    }
+                                    .scaleEffect(accentRaw == theme.rawValue ? 1.15 : 1)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(theme.label)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                    Picker("Giao diện", selection: $appearanceRaw) {
+                        ForEach(AppearanceMode.allCases) { Text($0.label).tag($0.rawValue) }
+                    }
+                } header: {
+                    Text("Màu sắc")
+                }
+                Section {
+                    Picker("Chuông mặc định", selection: $defaultSoundRaw) {
+                        ForEach(AlarmSound.allCases) { Text($0.label).tag($0.rawValue) }
+                    }
+                    HStack {
+                        Text("Thông báo")
+                        Spacer()
+                        Text(store.notificationsDenied ? "Đang tắt" : "Đang bật")
+                            .foregroundStyle(store.notificationsDenied ? .red : .green)
+                            .fontWeight(.semibold)
+                    }
+                    if store.notificationsDenied {
+                        Button("Mở Cài đặt") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) {
+                                UIApplication.shared.open(url)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Báo thức")
+                } footer: {
+                    Text("App tự kêu đúng giờ kể cả khi đóng. Bản ký miễn phí cần gia hạn mỗi 7 ngày bằng AltStore trên máy tính.")
+                }
+                Section {
+                    ForEach(Sticker.allCases) { sticker in
+                        HStack(spacing: 12) {
+                            StickerImage(sticker: sticker, size: 44)
+                            Text(sticker.label)
+                        }
+                    }
+                } header: {
+                    Text("Bộ sticker của app")
+                }
+            }
+            .navigationTitle("Cài đặt")
+        }
+    }
+}

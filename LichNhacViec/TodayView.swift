@@ -4,6 +4,8 @@ import UIKit
 struct TodayView: View {
     @EnvironmentObject private var store: Store
     @State private var editingItem: ReminderItem?
+    @State private var quickText = ""
+    @FocusState private var quickFocused: Bool
 
     private var today: Date { Date() }
     private var lunar: LunarDate { LunarCalendar.from(today) }
@@ -13,6 +15,8 @@ struct TodayView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     header.entrance(0)
+                    quickAddBar.entrance(1)
+                    progressCard.entrance(2)
                     if store.notificationsDenied {
                         permissionBanner.entrance(1)
                     }
@@ -34,9 +38,7 @@ struct TodayView: View {
                     if store.unresolved.isEmpty {
                         Card {
                             VStack(spacing: 8) {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.largeTitle)
-                                    .foregroundStyle(.green)
+                                StickerImage(sticker: .party, size: 110)
                                 Text("Không còn việc nào chưa xử lý")
                                     .font(.headline)
                                 Text("Bấm nút + để thêm việc quan trọng, app sẽ tự nhắc đúng giờ kể cả khi đóng.")
@@ -52,6 +54,8 @@ struct TodayView: View {
                 .padding(16)
             }
             .background(Color(.systemGroupedBackground))
+            .overlay { ConfettiView(trigger: store.completionCount) }
+            .sensoryFeedback(.success, trigger: store.completionCount)
             .navigationTitle("Hôm nay")
             .sheet(item: $editingItem) { item in
                 ItemEditorView(existing: item)
@@ -117,7 +121,9 @@ struct TodayView: View {
                 Text(item.title)
                     .font(.headline)
                     .lineLimit(1)
-                Text("Kêu lúc \(DateFmt.short(item.nextFireDate(after: Date()) ?? item.fireDate)) · \(item.sound.label)")
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    Text("Kêu lúc \(DateFmt.short(item.nextFireDate(after: context.date) ?? item.fireDate)) · \(Countdown.text(to: item.nextFireDate(after: context.date) ?? item.fireDate, from: context.date))")
+                }
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -127,6 +133,73 @@ struct TodayView: View {
         }
         .padding(16)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+    }
+
+    private var quickAddBar: some View {
+        let parsed = QuickAddParser.parse(quickText)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Image(systemName: "sparkles")
+                    .foregroundStyle(Color.accentColor)
+                TextField("Nhập nhanh: mai 7h30 họp…", text: $quickText)
+                    .focused($quickFocused)
+                    .submitLabel(.done)
+                    .onSubmit { submitQuickAdd() }
+                if !quickText.isEmpty {
+                    Button { submitQuickAdd() } label: {
+                        Image(systemName: "arrow.up.circle.fill")
+                            .font(.title2)
+                            .foregroundStyle(Color.accentColor)
+                    }
+                    .accessibilityLabel("Thêm nhanh")
+                }
+            }
+            .padding(14)
+            .background(Color(.secondarySystemGroupedBackground),
+                        in: RoundedRectangle(cornerRadius: 18))
+            if parsed.matched && !quickText.isEmpty {
+                Label("\(parsed.title) · \(DateFmt.short(parsed.date))",
+                      systemImage: "wand.and.stars")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: quickText.isEmpty)
+    }
+
+    private func submitQuickAdd() {
+        let parsed = QuickAddParser.parse(quickText)
+        guard !parsed.title.isEmpty else { return }
+        var item = ReminderItem(title: parsed.title, dueDate: parsed.date)
+        item.stickerID = Sticker.suggested(for: parsed.title).rawValue
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) {
+            store.add(item)
+        }
+        quickText = ""
+        quickFocused = false
+    }
+
+    private var progressCard: some View {
+        Card {
+            HStack(spacing: 16) {
+                ProgressRing(fraction: store.todayFraction, size: 68)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(store.todayTotal == 0
+                         ? "Hôm nay chưa có việc nào"
+                         : "Đã xong \(store.todayDone)/\(store.todayTotal) việc hôm nay")
+                        .font(.headline)
+                    Text(store.streakDays > 0
+                         ? "🔥 Chuỗi \(store.streakDays) ngày liên tiếp, giữ phong độ nhé!"
+                         : "Hoàn thành một việc để bắt đầu chuỗi ngày 🔥")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                StickerImage(sticker: store.todayFraction >= 1 && store.todayTotal > 0
+                             ? .party : .happy, size: 58)
+            }
+        }
     }
 
     private func section(title: String, items: [ReminderItem], color: Color) -> some View {

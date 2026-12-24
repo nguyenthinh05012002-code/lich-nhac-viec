@@ -18,7 +18,9 @@ struct ItemRow: View {
                     .foregroundStyle(item.isDone ? Color.green : Color.secondary.opacity(0.5))
             }
             .buttonStyle(.plain)
+            .sensoryFeedback(.success, trigger: item.isDone)
 
+            StickerImage(sticker: item.sticker, size: 40)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(item.title)

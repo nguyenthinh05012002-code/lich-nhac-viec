@@ -48,9 +48,7 @@ struct UnresolvedView: View {
                 if filtered.isEmpty {
                     Spacer()
                     VStack(spacing: 10) {
-                        Image(systemName: "tray")
-                            .font(.largeTitle)
-                            .foregroundStyle(.secondary)
+                        StickerImage(sticker: .catSleepy, size: 110)
                         Text(emptyText)
                             .font(.headline)
                         Text("Bấm nút + để thêm việc quan trọng.")
@@ -80,6 +78,14 @@ struct UnresolvedView: View {
                                               systemImage: "checkmark")
                                     }
                                     .tint(.green)
+                                    if !item.isDone {
+                                        Button {
+                                            store.snooze(item, minutes: 30)
+                                        } label: {
+                                            Label("Lùi 30 phút", systemImage: "clock.arrow.circlepath")
+                                        }
+                                        .tint(.orange)
+                                    }
                                 }
                         }
                     }

@@ -5,6 +5,8 @@ import Foundation
 final class Store: ObservableObject {
     @Published private(set) var items: [ReminderItem] = []
     @Published private(set) var notificationsDenied = false
+    /// Increments on every completion; drives confetti + haptics in UI.
+    @Published private(set) var completionCount = 0
 
     private var fileURL: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -36,6 +38,43 @@ final class Store: ObservableObject {
     }
     func item(id: UUID) -> ReminderItem? { items.first { $0.id == id } }
 
+    // MARK: - Progress & streak
+
+    var todayTotal: Int {
+        items.filter { Calendar.current.isDateInToday($0.dueDate)
+            || ($0.completedAt.map { Calendar.current.isDateInToday($0) } ?? false) }.count
+    }
+    var todayDone: Int {
+        items.filter { $0.completedAt.map { Calendar.current.isDateInToday($0) } ?? false }.count
+    }
+    var todayFraction: Double {
+        todayTotal == 0 ? 0 : Double(todayDone) / Double(todayTotal)
+    }
+    /// Consecutive days (ending today or yesterday) with >=1 completion.
+    var streakDays: Int {
+        let cal = Calendar.current
+        let days = Set(items.compactMap { $0.completedAt.map { cal.startOfDay(for: $0) } })
+        var day = cal.startOfDay(for: Date())
+        if !days.contains(day) {
+            day = cal.date(byAdding: .day, value: -1, to: day) ?? day
+        }
+        var streak = 0
+        while days.contains(day) {
+            streak += 1
+            day = cal.date(byAdding: .day, value: -1, to: day) ?? day
+        }
+        return streak
+    }
+    var totalDone: Int { items.filter { $0.completedAt != nil }.count }
+
+    func snooze(_ item: ReminderItem, minutes: Int) {
+        guard let i = items.firstIndex(where: { $0.id == item.id }) else { return }
+        items[i].dueDate = max(Date(), items[i].dueDate)
+            .addingTimeInterval(TimeInterval(minutes * 60))
+        items[i].isDone = false
+        persistAndReschedule()
+    }
+
     // MARK: - Mutations (each reschedules notifications)
 
     func add(_ item: ReminderItem) {
@@ -63,6 +102,8 @@ final class Store: ObservableObject {
     /// instead of completing it forever.
     func markDone(id: UUID) {
         guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+        items[i].completedAt = Date()
+        completionCount += 1
         if items[i].repeatRule != .none {
             items[i].dueDate = items[i].nextDueDate(after: Date())
             items[i].isDone = false
@@ -76,6 +117,7 @@ final class Store: ObservableObject {
         if item.isDone {
             guard let i = items.firstIndex(where: { $0.id == item.id }) else { return }
             items[i].isDone = false
+            items[i].completedAt = nil
             persistAndReschedule()
         } else {
             markDone(id: item.id)
