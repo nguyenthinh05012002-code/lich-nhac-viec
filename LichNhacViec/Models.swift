@@ -41,7 +41,7 @@ enum RepeatRule: String, Codable, CaseIterable, Identifiable {
 }
 
 enum AlarmSound: String, Codable, CaseIterable, Identifiable {
-    case system, chime, beeps, marimba
+    case system, chime, beeps, marimba, siren
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -49,6 +49,7 @@ enum AlarmSound: String, Codable, CaseIterable, Identifiable {
         case .chime: return "Chuông ngân dịu"
         case .beeps: return "Bíp báo thức cổ điển"
         case .marimba: return "Marimba vui tai"
+        case .siren: return "Còi khẩn cấp 🚨"
         }
     }
     /// File bundled in the app (must be < 30 seconds for notification use).
@@ -58,6 +59,7 @@ enum AlarmSound: String, Codable, CaseIterable, Identifiable {
         case .chime: return "chime.wav"
         case .beeps: return "beeps.wav"
         case .marimba: return "marimba.wav"
+        case .siren: return "siren.wav"
         }
     }
 }
@@ -77,6 +79,13 @@ struct ReminderItem: Identifiable, Codable, Equatable {
     var completedAt: Date? = nil
     var emoji: String? = nil
     var stickerID: String? = nil
+    /// Emergency mode; optional so old saved JSON still decodes.
+    var isUrgent: Bool? = nil
+    /// Filename of a user-supplied GIF in Documents/CustomGIFs (optional,
+    /// old JSON safe). The GIF itself is downloaded on-device at runtime.
+    var customGIFName: String? = nil
+
+    var urgent: Bool { isUrgent ?? false }
 
     var sticker: Sticker { stickerID.flatMap(Sticker.init(rawValue:)) ?? Sticker.suggested(for: title) }
 

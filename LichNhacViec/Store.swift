@@ -20,7 +20,10 @@ final class Store: ObservableObject {
     // MARK: - Queries
 
     var unresolved: [ReminderItem] {
-        items.filter { !$0.isDone }.sorted { $0.dueDate < $1.dueDate }
+        items.filter { !$0.isDone }.sorted {
+            if $0.urgent != $1.urgent { return $0.urgent }
+            return $0.dueDate < $1.dueDate
+        }
     }
     var overdue: [ReminderItem] { unresolved.filter { $0.isOverdue } }
     var dueToday: [ReminderItem] {
@@ -34,7 +37,10 @@ final class Store: ObservableObject {
     }
     func items(on day: Date) -> [ReminderItem] {
         items.filter { Calendar.current.isDate($0.dueDate, inSameDayAs: day) }
-            .sorted { $0.dueDate < $1.dueDate }
+            .sorted {
+                if $0.urgent != $1.urgent { return $0.urgent }
+                return $0.dueDate < $1.dueDate
+            }
     }
     func item(id: UUID) -> ReminderItem? { items.first { $0.id == id } }
 

@@ -14,14 +14,36 @@ struct AlarmView: View {
     @State private var ringing = false
     @State private var appeared = false
     @State private var pulse = false
+    @State private var flash = false
+    @State private var shake = false
     @State private var player: AVAudioPlayer?
     @State private var hapticTimer: Timer?
 
     var body: some View {
         ZStack {
-            Color(red: 0.10, green: 0.08, blue: 0.07).ignoresSafeArea()
+            (item.urgent && flash && !reduceMotion
+                ? Color(red: 0.45, green: 0.05, blue: 0.05)
+                : Color(red: 0.10, green: 0.08, blue: 0.07))
+                .ignoresSafeArea()
+            if item.urgent {
+                RoundedRectangle(cornerRadius: 36)
+                    .stroke(Color.red.opacity(flash ? 1 : 0.35),
+                            lineWidth: flash ? 8 : 3)
+                    .padding(10)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+            }
             VStack(spacing: 28) {
                 Spacer()
+                if item.urgent {
+                    Text("🚨 KHẨN CẤP 🚨")
+                        .font(.title.weight(.heavy))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 22)
+                        .padding(.vertical, 10)
+                        .background(Color.red, in: Capsule())
+                        .scaleEffect(flash && !reduceMotion ? 1.08 : 1)
+                }
                 bell
                 VStack(spacing: 10) {
                     Text(DateFmt.time(item.dueDate))
@@ -47,11 +69,12 @@ struct AlarmView: View {
                     Button {
                         finish(done: true)
                     } label: {
-                        Text("Đã xong")
-                            .font(.headline)
+                        Text(item.urgent ? "🚨 ĐÃ XONG" : "Đã xong")
+                            .font(item.urgent ? .title3.weight(.heavy) : .headline)
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(Color.green, in: RoundedRectangle(cornerRadius: 18))
+                            .padding(.vertical, item.urgent ? 22 : 16)
+                            .background(item.urgent ? Color.red : Color.green,
+                                        in: RoundedRectangle(cornerRadius: 18))
                             .foregroundStyle(.white)
                     }
                     .buttonStyle(ElasticButtonStyle())
@@ -90,7 +113,7 @@ struct AlarmView: View {
         ZStack {
             ForEach(0..<3, id: \.self) { i in
                 Circle()
-                    .stroke(Color.orange.opacity(0.30), lineWidth: 2)
+                    .stroke((item.urgent ? Color.red : Color.orange).opacity(0.35), lineWidth: 2)
                     .frame(width: 150, height: 150)
                     .scaleEffect(ringing ? 1.8 : 1.0)
                     .opacity(ringing ? 0 : 0.7)
@@ -101,9 +124,23 @@ struct AlarmView: View {
                         value: ringing)
             }
             // Animated GIF mascot (falls back to the static sticker)
-            StickerAnimatedImage(
-                sticker: item.sticker == .happy ? .excited : item.sticker, size: 190)
-                .shadow(color: .orange.opacity(0.35), radius: 24)
+            Group {
+                if let customURL = CustomGIFStore.url(for: item.customGIFName) {
+                    AnimatedGIFView(fileURL: customURL)
+                        .frame(width: item.urgent ? 230 : 200,
+                               height: item.urgent ? 230 : 200)
+                        .clipShape(RoundedRectangle(cornerRadius: 28))
+                } else {
+                    StickerAnimatedImage(
+                        sticker: item.urgent ? .catUrgent
+                            : (item.sticker == .happy ? .excited : item.sticker),
+                        size: item.urgent ? 230 : 190)
+                }
+            }
+                .shadow(color: (item.urgent ? Color.red : Color.orange).opacity(0.45),
+                        radius: 24)
+                .offset(x: item.urgent && shake && !reduceMotion ? -7 : 7)
+                .rotationEffect(.degrees(item.urgent && shake && !reduceMotion ? -3 : 3))
         }
         .frame(height: 230)
     }
@@ -117,11 +154,19 @@ struct AlarmView: View {
             withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
                 pulse = true
             }
+            if item.urgent {
+                withAnimation(.easeInOut(duration: 0.38).repeatForever(autoreverses: true)) {
+                    flash = true
+                }
+                withAnimation(.easeInOut(duration: 0.09).repeatForever(autoreverses: true)) {
+                    shake = true
+                }
+            }
         }
         startSound()
         let generator = UINotificationFeedbackGenerator()
         generator.notificationOccurred(.warning)
-        hapticTimer = Timer.scheduledTimer(withTimeInterval: 1.6, repeats: true) { _ in
+        hapticTimer = Timer.scheduledTimer(withTimeInterval: item.urgent ? 0.8 : 1.6, repeats: true) { _ in
             let impact = UIImpactFeedbackGenerator(style: .heavy)
             impact.impactOccurred()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
@@ -138,7 +183,8 @@ struct AlarmView: View {
     }
 
     private func startSound() {
-        guard let file = item.sound.fileName else { return }
+        let effectiveSound: AlarmSound = item.urgent ? .siren : item.sound
+        guard let file = effectiveSound.fileName else { return }
         let name = (file as NSString).deletingPathExtension
         let ext = (file as NSString).pathExtension
         guard let url = Bundle.main.url(forResource: name, withExtension: ext) else { return }
@@ -151,7 +197,10 @@ struct AlarmView: View {
 
     private func finish(done: Bool) {
         stop()
-        if done { store.markDone(id: item.id) }
+        if done {
+            NotificationManager.shared.cancelUrgentRepeats(itemID: item.id)
+            store.markDone(id: item.id)
+        }
         dismiss()
     }
 
@@ -162,7 +211,9 @@ struct AlarmView: View {
             title: item.isImportant ? "Quan trọng: \(item.title)" : item.title,
             body: "Hẹn lúc \(DateFmt.time(item.dueDate)) · \(LunarCalendar.from(item.dueDate).text)",
             sound: item.sound,
-            minutes: minutes)
+            minutes: minutes,
+            urgent: item.urgent,
+            customGIFName: item.customGIFName)
         dismiss()
     }
 }

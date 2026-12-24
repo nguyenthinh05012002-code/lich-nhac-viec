@@ -20,13 +20,22 @@ struct ItemRow: View {
             .buttonStyle(.plain)
             .sensoryFeedback(.success, trigger: item.isDone)
 
-            StickerImage(sticker: item.sticker, size: 40)
+            StickerImage(sticker: item.urgent ? .catUrgent : item.sticker, size: 40)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(item.title)
-                        .font(.body.weight(.medium))
+                        .font(.body.weight(item.urgent ? .bold : .medium))
                         .strikethrough(item.isDone)
-                        .foregroundStyle(item.isDone ? .secondary : .primary)
+                        .foregroundStyle(item.isDone ? .secondary
+                                         : (item.urgent ? Color.red : .primary))
+                    if item.urgent && !item.isDone {
+                        Text("🚨 KHẨN CẤP")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.red, in: Capsule())
+                    }
                     if item.isImportant {
                         Image(systemName: "flag.fill")
                             .font(.caption)

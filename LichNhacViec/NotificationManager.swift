@@ -74,33 +74,59 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
             !$0.isDone && ($0.isOverdue || cal.isDateInToday($0.dueDate))
         }.count
         let now = Date()
-        var planned: [(fire: Date, item: ReminderItem, occurrence: Int)] = []
+        // repeatIndex 0 = main alarm; 1...3 = urgent follow-ups at +1/+2/+3 min
+        var planned: [(fire: Date, item: ReminderItem, occurrence: Int, repeatIndex: Int)] = []
+
+        func plan(fire: Date, item: ReminderItem, occurrence: Int) {
+            planned.append((fire, item, occurrence, 0))
+            if item.urgent {
+                for repeatIndex in 1...3 {
+                    planned.append((fire.addingTimeInterval(TimeInterval(repeatIndex * 60)),
+                                    item, occurrence, repeatIndex))
+                }
+            }
+        }
 
         for item in items where !item.isDone {
             if item.repeatRule == .none {
                 if item.fireDate > now {
-                    planned.append((item.fireDate, item, 0))
+                    plan(fire: item.fireDate, item: item, occurrence: 0)
                 }
             } else {
                 var due = item.nextDueDate(after: now.addingTimeInterval(TimeInterval(item.remindBefore.rawValue)))
                 for occurrence in 0..<8 {
                     let fire = due.addingTimeInterval(-TimeInterval(item.remindBefore.rawValue))
                     if fire > now {
-                        planned.append((fire, item, occurrence))
+                        plan(fire: fire, item: item, occurrence: occurrence)
                     }
                     due = item.nextDueDate(after: due)
                 }
             }
         }
 
-        planned.sort { $0.fire < $1.fire }
-        for entry in planned.prefix(60) {
-            let content = makeContent(for: entry.item, dueDate: entry.fire.addingTimeInterval(TimeInterval(entry.item.remindBefore.rawValue)))
+        // Respect the iOS 64-pending cap: schedule at most 60 total,
+        // reserving up to 12 slots for urgent follow-ups so they are not
+        // crowded out by ordinary alarms.
+        let mains = planned.filter { $0.repeatIndex == 0 }.sorted { $0.fire < $1.fire }
+        let repeats = planned.filter { $0.repeatIndex > 0 }.sorted { $0.fire < $1.fire }
+        let repeatBudget = min(repeats.count, 12)
+        let selected = (Array(mains.prefix(60 - repeatBudget))
+                        + Array(repeats.prefix(repeatBudget)))
+            .sorted { $0.fire < $1.fire }
+        for entry in selected {
+            let due = entry.fire.addingTimeInterval(
+                TimeInterval(entry.item.remindBefore.rawValue)
+                - TimeInterval(entry.repeatIndex * 60))
+            let content = makeContent(for: entry.item, dueDate: due,
+                                      repeatIndex: entry.repeatIndex)
             let comps = Calendar.current.dateComponents(
                 [.year, .month, .day, .hour, .minute, .second], from: entry.fire)
             let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+            let identifier = entry.repeatIndex == 0
+                ? "\(entry.item.id.uuidString)-\(entry.occurrence)"
+                : "\(entry.item.id.uuidString)-\(entry.occurrence)-urgent\(entry.repeatIndex)"
             let request = UNNotificationRequest(
-                identifier: "\(entry.item.id.uuidString)-\(entry.occurrence)",
+                identifier: identifier,
                 content: content,
                 trigger: trigger
             )
@@ -109,17 +135,38 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         updateBadge(items: items)
     }
 
-    func snooze(itemID: UUID, title: String, body: String, sound: AlarmSound, minutes: Int) {
+    /// Cancel the +1/+2/+3 minute urgent follow-ups for an item
+    /// (user pressed Đã xong or snoozed, so stop nagging).
+    func cancelUrgentRepeats(itemID: UUID) {
+        center.getPendingNotificationRequests { [weak self] pending in
+            let ids = pending.map(\.identifier).filter {
+                $0.hasPrefix(itemID.uuidString) && $0.contains("-urgent")
+            }
+            self?.center.removePendingNotificationRequests(withIdentifiers: ids)
+        }
+    }
+
+    func snooze(itemID: UUID, title: String, body: String, sound: AlarmSound,
+                minutes: Int, urgent: Bool = false,
+                customGIFName: String? = nil) {
+        cancelUrgentRepeats(itemID: itemID)
+        let effectiveSound: AlarmSound = urgent ? .siren : sound
         let content = UNMutableNotificationContent()
-        content.title = title
-        content.subtitle = "Đến giờ rồi nè!"
+        content.title = urgent && !title.contains("KHẨN CẤP")
+            ? "🚨 KHẨN CẤP: \(title)" : title
+        content.subtitle = urgent ? "Khẩn cấp! Báo lại nè!" : "Đến giờ rồi nè!"
         content.body = body
-        attachBell(to: content)
-        content.sound = notificationSound(for: sound)
+        attachBell(to: content, sticker: urgent ? .catUrgent : nil,
+                   customGIFName: customGIFName)
+        content.sound = notificationSound(for: effectiveSound)
         content.categoryIdentifier = Self.categoryID
         content.interruptionLevel = .timeSensitive
+        content.relevanceScore = urgent ? 1.0 : 0.5
         content.threadIdentifier = itemID.uuidString
-        content.userInfo = ["itemID": itemID.uuidString, "sound": sound.rawValue]
+        content.userInfo = ["itemID": itemID.uuidString,
+                            "sound": effectiveSound.rawValue,
+                            "urgent": urgent,
+                            "customGIF": customGIFName ?? ""]
         let trigger = UNTimeIntervalNotificationTrigger(
             timeInterval: TimeInterval(minutes * 60), repeats: false)
         let request = UNNotificationRequest(
@@ -128,36 +175,52 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         center.add(request)
     }
 
-    private func makeContent(for item: ReminderItem, dueDate: Date) -> UNMutableNotificationContent {
+    private func makeContent(for item: ReminderItem, dueDate: Date,
+                             repeatIndex: Int = 0) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
-        content.title = item.isImportant ? "⭐ \(item.title)" : "🔔 \(item.title)"
-        content.subtitle = "Đến giờ rồi nè!"
-        attachBell(to: content, sticker: item.sticker)
+        if item.urgent {
+            content.title = "🚨 KHẨN CẤP: \(item.title)"
+            content.subtitle = repeatIndex > 0
+                ? "Nhắc lại lần \(repeatIndex) — bấm Đã xong để dừng!"
+                : "Khẩn cấp! Đến giờ rồi nè!"
+        } else {
+            content.title = item.isImportant ? "⭐ \(item.title)" : "🔔 \(item.title)"
+            content.subtitle = "Đến giờ rồi nè!"
+        }
+        attachBell(to: content, sticker: item.urgent ? .catUrgent : item.sticker,
+                   customGIFName: item.customGIFName)
         let lunar = LunarCalendar.from(dueDate)
         var body = "Hẹn lúc \(DateFmt.time(dueDate)) · \(DateFmt.dayMonth(dueDate)) · \(lunar.text)"
         if !item.note.isEmpty { body += "\n\(item.note)" }
         content.body = body
-        content.sound = notificationSound(for: item.sound)
+        let effectiveSound: AlarmSound = item.urgent ? .siren : item.sound
+        content.sound = notificationSound(for: effectiveSound)
         content.categoryIdentifier = Self.categoryID
         content.interruptionLevel = .timeSensitive
         content.threadIdentifier = item.id.uuidString
-        content.relevanceScore = item.isImportant ? 1.0 : 0.5
+        content.relevanceScore = (item.urgent || item.isImportant) ? 1.0 : 0.5
         // Badge iOS shows when this fires while the app is closed:
         // overdue + due-today items still unresolved at schedule time.
         content.badge = NSNumber(value: max(1, badgeCount))
-        content.userInfo = ["itemID": item.id.uuidString, "sound": item.sound.rawValue]
+        content.userInfo = ["itemID": item.id.uuidString,
+                            "sound": effectiveSound.rawValue,
+                            "urgent": item.urgent,
+                            "customGIF": item.customGIFName ?? ""]
         return content
     }
 
     /// Attach the cute bell image so the notification shows a friendly
     /// picture (thumbnail on the banner, big when long-pressed).
     /// The system moves the file, so hand it a fresh copy each time.
-    private func attachBell(to content: UNMutableNotificationContent, sticker: Sticker? = nil) {
-        // Prefer the animated GIF so the notification moves when expanded;
-        // fall back to the static sticker PNG, then the bell picture.
-        let gifSource = sticker?.gifName.flatMap {
-            Bundle.main.url(forResource: $0, withExtension: "gif")
-        }
+    private func attachBell(to content: UNMutableNotificationContent,
+                            sticker: Sticker? = nil,
+                            customGIFName: String? = nil) {
+        // User's own GIF first, then the animated sticker GIF so the
+        // notification moves when expanded; fall back to PNG, then bell.
+        let gifSource = CustomGIFStore.url(for: customGIFName)
+            ?? sticker?.gifName.flatMap {
+                Bundle.main.url(forResource: $0, withExtension: "gif")
+            }
         let source = gifSource ?? sticker.flatMap {
             Bundle.main.url(forResource: $0.fileName, withExtension: "png")
         } ?? Bundle.main.url(forResource: "bell", withExtension: "png")
@@ -235,9 +298,11 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         let id = itemID(from: content.userInfo)
         let sound = AlarmSound(rawValue: content.userInfo["sound"] as? String ?? "") ?? .chime
 
+        let urgent = content.userInfo["urgent"] as? Bool ?? false
         switch response.actionIdentifier {
         case "DONE":
             if let id {
+                cancelUrgentRepeats(itemID: id)
                 DispatchQueue.main.async {
                     if let handler = self.onMarkDone { handler(id) }
                     else { self.pendingDoneIDs.append(id) }
@@ -246,8 +311,10 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         case "SNOOZE_5", "SNOOZE_10", "SNOOZE_30":
             let minutes = Int(response.actionIdentifier.dropFirst("SNOOZE_".count)) ?? 10
             if let id {
+                let customGIF = content.userInfo["customGIF"] as? String
                 snooze(itemID: id, title: content.title, body: content.body,
-                       sound: sound, minutes: minutes)
+                       sound: sound, minutes: minutes, urgent: urgent,
+                       customGIFName: (customGIF?.isEmpty == false) ? customGIF : nil)
             }
         case UNNotificationDefaultActionIdentifier:
             if let id {

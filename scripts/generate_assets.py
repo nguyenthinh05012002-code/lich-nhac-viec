@@ -84,6 +84,22 @@ def make_beeps() -> list[float]:
     return normalize(buf)
 
 
+def make_siren() -> list[float]:
+    """Urgent two-tone siren (660/880 Hz alternating), 10 seconds."""
+    buf = [0.0] * int(10 * SAMPLE_RATE)
+    seg = 0.35
+    for i in range(len(buf)):
+        t = i / SAMPLE_RATE
+        freq = 880.0 if int(t / seg) % 2 == 0 else 660.0
+        env = min(1.0, t / 0.02, (10 - t) / 0.3)
+        # soften each tone switch to avoid clicks
+        phase_in_seg = (t % seg) / seg
+        env *= min(1.0, phase_in_seg / 0.06, (1 - phase_in_seg) / 0.06 + 0.35)
+        buf[i] = 0.55 * env * (math.sin(2 * math.pi * freq * t)
+                               + 0.22 * math.sin(2 * math.pi * freq * 2 * t))
+    return normalize(buf, peak=0.9)
+
+
 def make_marimba() -> list[float]:
     """Warm marimba-like melody, 8 seconds."""
     buf = [0.0] * int(8 * SAMPLE_RATE)
@@ -336,7 +352,7 @@ def draw_cat(cv: Canvas, cx: float, cy: float, s: float, sleepy: bool = False,
         if sleepy or mood in ("lazy", "sleepy"):
             cv.arc(exx, eyy - s * 0.05, s * 0.13, s * 0.07,
                    math.pi * 0.12, math.pi * 0.88, INK)
-        elif mood == "shocked":
+        elif mood in ("shocked", "urgent"):
             cv.ellipse(exx, eyy, s * 0.17, s * 0.21, WHITE)
             cv.circle(exx, eyy + s * 0.02, s * 0.065, INK)
         elif mood == "love":
@@ -364,7 +380,7 @@ def draw_cat(cv: Canvas, cx: float, cy: float, s: float, sleepy: bool = False,
     # nose + mouth + whiskers + cheeks
     cv.polygon([(cx - s * 0.09, cy + s * 0.16), (cx + s * 0.09, cy + s * 0.16),
                 (cx, cy + s * 0.27)], RED)
-    if mood == "shocked":
+    if mood in ("shocked", "urgent"):
         cv.ellipse(cx, cy + s * 0.38, s * 0.13, s * 0.17, INK)
         cv.ellipse(cx, cy + s * 0.46, s * 0.08, s * 0.08, CHEEK)
     elif mood in ("party", "celebrate", "done"):
@@ -425,7 +441,22 @@ def make_sticker(kind: str) -> Canvas:
             for toe in (-12, 0, 12):
                 cv.capsule(cx + sign * 86 * u + toe * u, cy + 80 * u,
                            cx + sign * 86 * u + toe * u, cy + 94 * u, 3 * u, fur_dark)
-        if mood == "shocked":
+        if mood == "urgent":
+            # red siren dome on the head + light rays + exclamation badges
+            for ang_deg in range(-160, -19, 28):
+                a = math.radians(ang_deg)
+                cv.capsule(cx + 128 * u * math.cos(a), cy - 150 * u + 118 * u * math.sin(a),
+                           cx + 168 * u * math.cos(a), cy - 150 * u + 158 * u * math.sin(a),
+                           9 * u, (255, 140, 130))
+            cv.ellipse(cx, cy - 150 * u, 82 * u, 62 * u, RED, y_bottom=cy - 148 * u)
+            cv.ellipse(cx - 34 * u, cy - 182 * u, 20 * u, 30 * u, (255, 150, 140))
+            cv.rounded_rect(cx - 94 * u, cy - 156 * u, 188 * u, 30 * u, 15 * u, INK)
+            for bx, by in ((-150, -96), (152, -60)):
+                cv.circle(cx + bx * u, cy + by * u, 34 * u, (255, 204, 0))
+                cv.rounded_rect(cx + bx * u - 6 * u, cy + by * u - 20 * u,
+                                12 * u, 28 * u, 6 * u, RED_DARK)
+                cv.circle(cx + bx * u, cy + by * u + 18 * u, 7 * u, RED_DARK)
+        elif mood == "shocked":
             for dx in (-138, 138):
                 cv.rounded_rect(cx + dx * u - 7 * u, cy - 150 * u, 14 * u, 52 * u, 7 * u, RED)
                 cv.circle(cx + dx * u, cy - 82 * u, 9 * u, RED)
@@ -536,7 +567,8 @@ STICKERS = ["happy", "sleepy", "excited", "love", "party",
             # Original cat-meme set (drawn here, no third-party GIFs)
             "cat-shocked", "cat-party", "cat-study", "cat-workout",
             "cat-water", "cat-love", "cat-deadline", "cat-done",
-            "cat-waiting", "cat-celebrate", "cat-lazy", "cat-hungry"]
+            "cat-waiting", "cat-celebrate", "cat-lazy", "cat-hungry",
+            "cat-urgent"]
 
 
 def make_icon() -> Canvas:
@@ -595,7 +627,7 @@ def main() -> None:
         gif_path.write_bytes(base64.b64decode(gif_b64))
         print(f"gif -> {gif_path}")
     for name, maker in (("chime", make_chime), ("beeps", make_beeps),
-                        ("marimba", make_marimba)):
+                        ("marimba", make_marimba), ("siren", make_siren)):
         path = APP_DIR / f"{name}.wav"
         write_wav(path, maker())
         print(f"sound -> {path}")

@@ -61,6 +61,9 @@
 		AA0000000000000000000129 /* gif-cat-done.gif in Resources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000C9 /* gif-cat-done.gif */; };
 		AA000000000000000000012A /* gif-cat-celebrate.gif in Resources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000CA /* gif-cat-celebrate.gif */; };
 		AA000000000000000000012B /* gif-cat-lazy.gif in Resources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000CB /* gif-cat-lazy.gif */; };
+		AA0000000000000000000130 /* siren.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000D0 /* siren.wav */; };
+		AA000000000000000000011C /* sticker-cat-urgent.png in Resources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000009C /* sticker-cat-urgent.png */; };
+		AA000000000000000000012C /* gif-cat-urgent.gif in Resources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000CC /* gif-cat-urgent.gif */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -119,6 +122,9 @@
 		AA00000000000000000000C9 /* gif-cat-done.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = gif-cat-done.gif; sourceTree = "<group>"; };
 		AA00000000000000000000CA /* gif-cat-celebrate.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = gif-cat-celebrate.gif; sourceTree = "<group>"; };
 		AA00000000000000000000CB /* gif-cat-lazy.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = gif-cat-lazy.gif; sourceTree = "<group>"; };
+		AA00000000000000000000D0 /* siren.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = siren.wav; sourceTree = "<group>"; };
+		AA000000000000000000009C /* sticker-cat-urgent.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-cat-urgent.png; sourceTree = "<group>"; };
+		AA00000000000000000000CC /* gif-cat-urgent.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = gif-cat-urgent.gif; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -197,6 +203,9 @@
 				AA00000000000000000000C9 /* gif-cat-done.gif */,
 				AA00000000000000000000CA /* gif-cat-celebrate.gif */,
 				AA00000000000000000000CB /* gif-cat-lazy.gif */,
+				AA00000000000000000000D0 /* siren.wav */,
+				AA000000000000000000009C /* sticker-cat-urgent.png */,
+				AA00000000000000000000CC /* gif-cat-urgent.gif */,
 			);
 			path = LichNhacViec;
 			sourceTree = "<group>";
@@ -306,6 +315,9 @@
 				AA0000000000000000000129 /* gif-cat-done.gif in Resources */,
 				AA000000000000000000012A /* gif-cat-celebrate.gif in Resources */,
 				AA000000000000000000012B /* gif-cat-lazy.gif in Resources */,
+				AA0000000000000000000130 /* siren.wav in Resources */,
+				AA000000000000000000011C /* sticker-cat-urgent.png in Resources */,
+				AA000000000000000000012C /* gif-cat-urgent.gif in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

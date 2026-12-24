@@ -14,10 +14,16 @@ struct ItemEditorView: View {
     @State private var dueDate: Date
     @State private var remindBefore: RemindBefore
     @State private var isImportant: Bool
+    @State private var isUrgent: Bool
     @State private var repeatRule: RepeatRule
     @State private var sound: AlarmSound
     @State private var previewPlayer: AVAudioPlayer?
     @State private var stickerRaw: String
+    @State private var customGIFName: String?
+    @State private var gifLink = ""
+    @State private var gifStatus: String?
+    @State private var gifDownloading = false
+    @State private var savedGIFs: [String] = []
     @AppStorage("defaultSound") private var defaultSoundRaw = AlarmSound.chime.rawValue
 
     init(existing: ReminderItem? = nil, prefilledDate: Date? = nil) {
@@ -29,11 +35,13 @@ struct ItemEditorView: View {
             ?? Calendar.current.date(byAdding: .hour, value: 1, to: Date()) ?? Date())
         _remindBefore = State(initialValue: existing?.remindBefore ?? .tenMinutes)
         _isImportant = State(initialValue: existing?.isImportant ?? false)
+        _isUrgent = State(initialValue: existing?.urgent ?? false)
         _repeatRule = State(initialValue: existing?.repeatRule ?? .none)
         _sound = State(initialValue: existing?.sound
             ?? AlarmSound(rawValue: UserDefaults.standard.string(forKey: "defaultSound") ?? "")
             ?? .chime)
         _stickerRaw = State(initialValue: existing?.sticker.rawValue ?? Sticker.happy.rawValue)
+        _customGIFName = State(initialValue: existing?.customGIFName)
     }
 
     var body: some View {
@@ -60,6 +68,19 @@ struct ItemEditorView: View {
                                     withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                                         title = suggestion.title
                                         stickerRaw = Sticker.suggested(for: suggestion.title).rawValue
+                                        if suggestion.title == "Đi ngủ" {
+                                            // Bedtime preset: 22:30, zzz cat GIF, gentle chime
+                                            let cal = Calendar.current
+                                            var bed = cal.date(bySettingHour: 22, minute: 30,
+                                                               second: 0, of: Date()) ?? Date()
+                                            if bed <= Date() {
+                                                bed = cal.date(byAdding: .day, value: 1, to: bed) ?? bed
+                                            }
+                                            dueDate = bed
+                                            remindBefore = .atTime
+                                            sound = .chime
+                                            isUrgent = false
+                                        }
                                     }
                                 } label: {
                                     Text("\(suggestion.emoji) \(suggestion.title)")
@@ -83,6 +104,80 @@ struct ItemEditorView: View {
                     Text("Sticker dễ thương")
                 } footer: {
                     Text("Sticker sẽ hiện trên thông báo và màn hình báo thức của việc này.")
+                }
+                Section {
+                    if let customGIFName,
+                       let url = CustomGIFStore.url(for: customGIFName) {
+                        HStack(spacing: 14) {
+                            AnimatedGIFView(fileURL: url)
+                                .frame(width: 84, height: 84)
+                                .clipShape(RoundedRectangle(cornerRadius: 16))
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("GIF của bạn đang dùng cho việc này 🎞️")
+                                    .font(.subheadline.weight(.semibold))
+                                Button("Bỏ GIF này", role: .destructive) {
+                                    self.customGIFName = nil
+                                }
+                                .font(.subheadline)
+                            }
+                        }
+                    }
+                    if !savedGIFs.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 12) {
+                                ForEach(savedGIFs, id: \.self) { name in
+                                    Button {
+                                        customGIFName = name
+                                    } label: {
+                                        if let url = CustomGIFStore.url(for: name) {
+                                            AnimatedGIFView(fileURL: url)
+                                                .frame(width: 64, height: 64)
+                                                .clipShape(RoundedRectangle(cornerRadius: 14))
+                                                .overlay {
+                                                    if customGIFName == name {
+                                                        RoundedRectangle(cornerRadius: 14)
+                                                            .stroke(Color.accentColor, lineWidth: 3)
+                                                    }
+                                                }
+                                        }
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                    TextField("Dán link GIF của bạn (nhiều link, mỗi dòng một link)",
+                              text: $gifLink, axis: .vertical)
+                        .lineLimit(1...5)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.URL)
+                    Button {
+                        importCustomGIFs()
+                    } label: {
+                        if gifDownloading {
+                            HStack {
+                                ProgressView()
+                                Text(gifStatus ?? "Đang tải GIF…")
+                            }
+                        } else {
+                            Label("Tải GIF về máy và dùng cho việc này",
+                                  systemImage: "arrow.down.circle.fill")
+                                .font(.subheadline.weight(.semibold))
+                        }
+                    }
+                    .disabled(gifDownloading
+                              || gifLink.trimmingCharacters(in: .whitespaces).isEmpty)
+                    if let gifStatus, !gifDownloading {
+                        Text(gifStatus)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("🎞️ GIF của tôi")
+                } footer: {
+                    Text("GIF bạn dán link sẽ tải về máy bạn, hiện động ở màn hình báo thức và thông báo của việc này (kể cả việc khẩn cấp và giờ ngủ).")
                 }
                 Section {
                     DatePicker("Ngày giờ hẹn", selection: $dueDate)
@@ -113,8 +208,21 @@ struct ItemEditorView: View {
                     .onChange(of: sound) { _, newValue in preview(newValue) }
                     Toggle("Đánh dấu quan trọng", isOn: $isImportant)
                         .tint(.orange)
+                    Toggle("Khẩn cấp 🚨", isOn: $isUrgent)
+                        .tint(.red)
+                        .onChange(of: isUrgent) { _, urgent in
+                            if urgent {
+                                sound = .siren
+                                stickerRaw = Sticker.catUrgent.rawValue
+                            }
+                        }
                 } header: {
                     Text("Báo thức")
+                } footer: {
+                    if isUrgent {
+                        Text("Thông báo khẩn cấp kêu còi, kèm GIF mèo khẩn cấp, và tự nhắc lại sau 1, 2, 3 phút cho tới khi bạn bấm Đã xong.")
+                            .foregroundStyle(.red)
+                    }
                 }
                 if existing != nil {
                     Section {
@@ -125,6 +233,7 @@ struct ItemEditorView: View {
                     }
                 }
             }
+            .onAppear { savedGIFs = CustomGIFStore.list() }
             .navigationTitle(existing == nil ? "Thêm việc" : "Sửa việc")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -185,6 +294,43 @@ struct ItemEditorView: View {
         }
     }
 
+    private func importCustomGIFs() {
+        let links = CustomGIFStore.parseLinks(gifLink)
+        guard !links.isEmpty else {
+            gifStatus = "Chưa thấy link nào. Dán link trực tiếp .gif nhé."
+            return
+        }
+        gifDownloading = true
+        gifStatus = "Đang tải 0/\(links.count) GIF…"
+        Task {
+            var savedNames: [String] = []
+            var errors: [String] = []
+            for (index, link) in links.enumerated() {
+                await MainActor.run {
+                    gifStatus = "Đang tải \(index + 1)/\(links.count) GIF…"
+                }
+                do {
+                    savedNames.append(try await CustomGIFStore.download(from: link))
+                } catch {
+                    errors.append("Link \(index + 1): \(error.localizedDescription)")
+                }
+            }
+            await MainActor.run {
+                if let first = savedNames.first {
+                    customGIFName = first
+                    gifLink = ""
+                }
+                var status = "Đã tải \(savedNames.count)/\(links.count) GIF về máy 🎉"
+                if !errors.isEmpty {
+                    status += "\n" + errors.joined(separator: "\n")
+                }
+                gifStatus = status
+                savedGIFs = CustomGIFStore.list()
+                gifDownloading = false
+            }
+        }
+    }
+
     private func save() {
         var item = existing ?? ReminderItem(title: title, dueDate: dueDate)
         item.title = title.trimmingCharacters(in: .whitespaces)
@@ -192,9 +338,11 @@ struct ItemEditorView: View {
         item.dueDate = dueDate
         item.remindBefore = remindBefore
         item.isImportant = isImportant
+        item.isUrgent = isUrgent
         item.repeatRule = repeatRule
         item.sound = sound
         item.stickerID = stickerRaw
+        item.customGIFName = customGIFName
         if existing == nil {
             store.add(item)
         } else {
@@ -210,6 +358,11 @@ struct ItemEditorView: View {
             title = parsed.title
             dueDate = parsed.date
             stickerRaw = Sticker.suggested(for: parsed.title).rawValue
+            if parsed.isUrgent {
+                isUrgent = true
+                sound = .siren
+                stickerRaw = Sticker.catUrgent.rawValue
+            }
         }
     }
 

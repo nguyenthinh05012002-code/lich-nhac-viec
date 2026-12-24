@@ -158,7 +158,7 @@ struct TodayView: View {
             .background(Color(.secondarySystemGroupedBackground),
                         in: RoundedRectangle(cornerRadius: 18))
             if parsed.matched && !quickText.isEmpty {
-                Label("\(parsed.title) · \(DateFmt.short(parsed.date))",
+                Label("\(parsed.isUrgent ? "🚨 KHẨN CẤP · " : "")\(parsed.title) · \(DateFmt.short(parsed.date))",
                       systemImage: "wand.and.stars")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
@@ -173,6 +173,11 @@ struct TodayView: View {
         guard !parsed.title.isEmpty else { return }
         var item = ReminderItem(title: parsed.title, dueDate: parsed.date)
         item.stickerID = Sticker.suggested(for: parsed.title).rawValue
+        if parsed.isUrgent {
+            item.isUrgent = true
+            item.sound = .siren
+            item.stickerID = Sticker.catUrgent.rawValue
+        }
         withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) {
             store.add(item)
         }

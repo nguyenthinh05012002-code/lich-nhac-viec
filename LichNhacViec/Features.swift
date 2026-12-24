@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 import UIKit
 import ImageIO
@@ -74,6 +75,7 @@ enum ItemCategory {
     }
 
     static let suggestions: [(emoji: String, title: String)] = [
+        ("💤", "Đi ngủ"),
         ("💧", "Uống nước"),
         ("🏃", "Tập thể dục"),
         ("📚", "Học bài"),
@@ -91,6 +93,7 @@ struct QuickParse {
     var title: String
     var date: Date
     var matched: Bool
+    var isUrgent: Bool = false
 }
 
 enum QuickAddParser {
@@ -104,12 +107,26 @@ enum QuickAddParser {
         var hour: Int? = nil
         var minute = 0
         var matched = false
+        var isUrgent = false
+        var isBedtime = false
 
         func strip(_ phrase: String) {
             if text.contains(phrase) {
                 text = text.replacingOccurrences(of: phrase, with: " ")
                 matched = true
             }
+        }
+
+        // Emergency keywords: "khẩn cấp 7h họp", "gấp gọi điện"
+        for phrase in ["khẩn cấp", "cực gấp", "gấp", "urgent"] where text.contains(phrase) {
+            isUrgent = true
+            strip(phrase)
+            break
+        }
+        // Bedtime preset: "đi ngủ" defaults to 22:30 with the zzz cat.
+        if text.contains("đi ngủ") || text.contains("giờ ngủ") || text.contains("ngủ ngon") {
+            isBedtime = true
+            matched = true
         }
 
         if text.contains("ngày kia") { dayOffset = 2; strip("ngày kia") }
@@ -186,6 +203,10 @@ enum QuickAddParser {
             base = cal.date(byAdding: .day, value: dayOffset, to: base) ?? base
         }
 
+        if isBedtime && hour == nil {
+            hour = 22
+            minute = 30
+        }
         var date = cal.date(bySettingHour: hour ?? 9, minute: minute, second: 0, of: base) ?? base
         if explicitDay == nil, dayOffset == nil, date <= now {
             date = cal.date(byAdding: .day, value: 1, to: date) ?? date
@@ -198,7 +219,7 @@ enum QuickAddParser {
         if let first = title.first {
             title = first.uppercased() + title.dropFirst()
         }
-        return QuickParse(title: title, date: date, matched: matched)
+        return QuickParse(title: title, date: date, matched: matched, isUrgent: isUrgent)
     }
 }
 
@@ -301,6 +322,7 @@ enum Sticker: String, CaseIterable, Identifiable {
     case catCelebrate = "cat-celebrate"
     case catLazy = "cat-lazy"
     case catHungry = "cat-hungry"
+    case catUrgent = "cat-urgent"
 
     var isCatMeme: Bool { rawValue.hasPrefix("cat") }
     static var bellStickers: [Sticker] { allCases.filter { !$0.isCatMeme } }
@@ -312,7 +334,7 @@ enum Sticker: String, CaseIterable, Identifiable {
         switch self {
         case .excited, .party, .sleepy, .love, .catSleepy, .catShocked,
              .catParty, .catLove, .catDeadline, .catDone, .catCelebrate,
-             .catLazy:
+             .catLazy, .catUrgent:
             return "gif-\(rawValue)"
         default:
             return nil
@@ -344,17 +366,19 @@ enum Sticker: String, CaseIterable, Identifiable {
         case .catCelebrate: return "Mèo ăn mừng"
         case .catLazy: return "Mèo lười"
         case .catHungry: return "Mèo đói"
+        case .catUrgent: return "Mèo khẩn cấp"
         }
     }
     static func suggested(for title: String) -> Sticker {
         let t = title.lowercased()
+        if t.contains("khẩn cấp") || t.contains("gấp") { return .catUrgent }
         if t.contains("nước") { return .water }
         if t.contains("tập") || t.contains("gym") || t.contains("chạy") { return .workout }
         if t.contains("học") || t.contains("bài") || t.contains("thi") { return .study }
         if t.contains("sinh nhật") || t.contains("tiệc") { return .party }
         if t.contains("deadline") || t.contains("hạn chót") { return .catDeadline }
         if t.contains("ăn") || t.contains("cơm") { return .catHungry }
-        if t.contains("ngủ") { return .sleepy }
+        if t.contains("ngủ") { return .catSleepy }
         if t.contains("chó") || t.contains("mèo") { return .cat }
         return .happy
     }
@@ -382,7 +406,8 @@ struct StickerImage: View {
 
 /// Plays a bundled .gif in a UIImageView via ImageIO frame extraction.
 struct AnimatedGIFView: UIViewRepresentable {
-    let resource: String
+    var resource: String = ""
+    var fileURL: URL? = nil
 
     func makeUIView(context: Context) -> UIImageView {
         let view = UIImageView()
@@ -395,14 +420,19 @@ struct AnimatedGIFView: UIViewRepresentable {
     }
 
     func updateUIView(_ view: UIImageView, context: Context) {
-        if view.accessibilityIdentifier != resource {
+        if view.accessibilityIdentifier != (fileURL?.path ?? resource) {
             load(into: view)
         }
     }
 
     private func load(into view: UIImageView) {
-        view.accessibilityIdentifier = resource
-        view.image = Self.animatedImage(named: resource)
+        if let fileURL {
+            view.accessibilityIdentifier = fileURL.path
+            view.image = Self.animatedImage(fileURL: fileURL)
+        } else {
+            view.accessibilityIdentifier = resource
+            view.image = Self.animatedImage(named: resource)
+        }
         view.startAnimating()
     }
 
@@ -412,8 +442,16 @@ struct AnimatedGIFView: UIViewRepresentable {
         if let cached = cache.object(forKey: name as NSString) {
             return cached
         }
-        guard let url = Bundle.main.url(forResource: name, withExtension: "gif"),
-              let data = try? Data(contentsOf: url),
+        guard let url = Bundle.main.url(forResource: name, withExtension: "gif")
+        else { return nil }
+        return animatedImage(fileURL: url)
+    }
+
+    static func animatedImage(fileURL url: URL) -> UIImage? {
+        if let cached = cache.object(forKey: url.path as NSString) {
+            return cached
+        }
+        guard let data = try? Data(contentsOf: url),
               let source = CGImageSourceCreateWithData(data as CFData, nil)
         else { return nil }
         let count = CGImageSourceGetCount(source)
@@ -440,9 +478,99 @@ struct AnimatedGIFView: UIViewRepresentable {
         guard frames.count > 1 else { return frames.first }
         let image = UIImage.animatedImage(with: frames, duration: duration)
         if let image {
-            cache.setObject(image, forKey: name as NSString)
+            cache.setObject(image, forKey: url.path as NSString)
         }
         return image
+    }
+}
+
+// MARK: - User-supplied custom GIFs (downloaded on-device at runtime)
+
+/// Lets the user paste any GIF link (e.g. one they found themselves);
+/// the app downloads it to Documents/CustomGIFs on their phone only.
+/// Nothing is hardcoded or bundled in the app.
+enum CustomGIFStore {
+    static let maxBytes = 5 * 1024 * 1024
+
+    static var directory: URL {
+        let docs = FileManager.default.urls(for: .documentDirectory,
+                                            in: .userDomainMask)[0]
+        let dir = docs.appendingPathComponent("CustomGIFs", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir,
+                                                 withIntermediateDirectories: true)
+        return dir
+    }
+
+    static func url(for filename: String?) -> URL? {
+        guard let filename, !filename.isEmpty else { return nil }
+        let url = directory.appendingPathComponent(filename)
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    static func list() -> [String] {
+        let names = (try? FileManager.default.contentsOfDirectory(
+            atPath: directory.path)) ?? []
+        return names.filter { $0.lowercased().hasSuffix(".gif") }.sorted()
+    }
+
+    static func delete(_ filename: String) {
+        try? FileManager.default.removeItem(
+            at: directory.appendingPathComponent(filename))
+    }
+
+    enum ImportError: LocalizedError {
+        case badLink, tooBig, notGIF, network
+        var errorDescription: String? {
+            switch self {
+            case .badLink: return "Link chưa đúng. Dán link trực tiếp tới file .gif nhé."
+            case .tooBig: return "GIF nặng quá 5MB, chọn GIF nhẹ hơn nhé."
+            case .notGIF: return "Link này không phải file GIF. Thử link .gif trực tiếp nhé."
+            case .network: return "Không tải được, kiểm tra mạng rồi thử lại nhé."
+            }
+        }
+    }
+
+    /// Split a bulk paste (one link per line, or space/comma separated).
+    static func parseLinks(_ text: String) -> [String] {
+        text.split(whereSeparator: { $0.isWhitespace || $0 == "," })
+            .map(String.init)
+            .filter { $0.lowercased().hasPrefix("http") }
+    }
+
+    /// Download + validate (GIF header, <= 5MB) + save. Returns filename.
+    static func download(from link: String) async throws -> String {
+        let trimmed = link.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: trimmed),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "https" || scheme == "http" else {
+            throw ImportError.badLink
+        }
+        let data: Data
+        do {
+            let (downloaded, response) = try await URLSession.shared.data(from: url)
+            if let http = response as? HTTPURLResponse,
+               !(200..<300).contains(http.statusCode) {
+                throw ImportError.network
+            }
+            data = downloaded
+        } catch let error as ImportError {
+            throw error
+        } catch {
+            throw ImportError.network
+        }
+        guard data.count <= maxBytes else { throw ImportError.tooBig }
+        let header = String(bytes: data.prefix(6), encoding: .ascii) ?? ""
+        guard header == "GIF87a" || header == "GIF89a" else {
+            throw ImportError.notGIF
+        }
+        let filename = "custom-\(UUID().uuidString).gif"
+        do {
+            try data.write(to: directory.appendingPathComponent(filename),
+                           options: .atomic)
+        } catch {
+            throw ImportError.network
+        }
+        return filename
     }
 }
 
@@ -467,6 +595,10 @@ struct StickerAnimatedImage: View {
 struct StickerGalleryView: View {
     @State private var preview: Sticker = .catShocked
     @State private var bounce = false
+    @State private var customGIFs: [String] = []
+    @State private var gifLink = ""
+    @State private var gifStatus: String?
+    @State private var gifDownloading = false
     private let columns = [GridItem(.adaptive(minimum: 84), spacing: 14)]
 
     var body: some View {
@@ -485,6 +617,8 @@ struct StickerGalleryView: View {
                         .multilineTextAlignment(.center)
                 }
                 .padding(.top, 8)
+
+                customGIFSection
 
                 gallerySection(title: "🐱 Mèo meme", stickers: Sticker.catMemes)
                 gallerySection(title: "🔔 Chuông", stickers: Sticker.bellStickers)
@@ -505,8 +639,107 @@ struct StickerGalleryView: View {
             .padding(16)
         }
         .background(Color(.systemGroupedBackground))
+        .onAppear { customGIFs = CustomGIFStore.list() }
         .navigationTitle("Kho meme")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var customGIFSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("🎞️ GIF của tôi").font(.headline)
+            Text("Dán một hoặc nhiều link GIF bạn thích (mỗi link một dòng, link trực tiếp .gif), app tải hết về máy bạn. Chọn GIF cho từng việc ở màn thêm/sửa việc.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                TextField("Dán link GIF của bạn (nhiều link, mỗi dòng một link)",
+                          text: $gifLink, axis: .vertical)
+                    .lineLimit(1...5)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                    .padding(12)
+                    .background(Color(.systemGroupedBackground),
+                                in: RoundedRectangle(cornerRadius: 12))
+                Button {
+                    importCustomGIF()
+                } label: {
+                    if gifDownloading {
+                        ProgressView()
+                    } else {
+                        Text("Tải tất cả").font(.subheadline.weight(.bold))
+                    }
+                }
+                .disabled(gifDownloading
+                          || gifLink.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            if let gifStatus {
+                Text(gifStatus)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            if customGIFs.isEmpty {
+                Text("Chưa có GIF nào của bạn.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else {
+                LazyVGrid(columns: columns, spacing: 14) {
+                    ForEach(customGIFs, id: \.self) { name in
+                        VStack(spacing: 5) {
+                            if let url = CustomGIFStore.url(for: name) {
+                                AnimatedGIFView(fileURL: url)
+                                    .frame(width: 76, height: 76)
+                                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                            }
+                            Button(role: .destructive) {
+                                CustomGIFStore.delete(name)
+                                customGIFs = CustomGIFStore.list()
+                            } label: {
+                                Label("Xóa", systemImage: "trash")
+                                    .font(.caption2.weight(.semibold))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .background(Color(.secondarySystemGroupedBackground),
+                    in: RoundedRectangle(cornerRadius: 20))
+    }
+
+    private func importCustomGIF() {
+        let links = CustomGIFStore.parseLinks(gifLink)
+        guard !links.isEmpty else {
+            gifStatus = "Chưa thấy link nào. Dán link trực tiếp .gif nhé."
+            return
+        }
+        gifDownloading = true
+        gifStatus = "Đang tải 0/\(links.count) GIF…"
+        Task {
+            var saved = 0
+            var errors: [String] = []
+            for (index, link) in links.enumerated() {
+                await MainActor.run {
+                    gifStatus = "Đang tải \(index + 1)/\(links.count) GIF…"
+                }
+                do {
+                    _ = try await CustomGIFStore.download(from: link)
+                    saved += 1
+                } catch {
+                    errors.append("Link \(index + 1): \(error.localizedDescription)")
+                }
+            }
+            await MainActor.run {
+                if saved > 0 { gifLink = "" }
+                var status = "Đã tải \(saved)/\(links.count) GIF về máy 🎉"
+                if !errors.isEmpty {
+                    status += "\n" + errors.joined(separator: "\n")
+                }
+                gifStatus = status
+                customGIFs = CustomGIFStore.list()
+                gifDownloading = false
+            }
+        }
     }
 
     private func gallerySection(title: String, stickers: [Sticker]) -> some View {
