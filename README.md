@@ -82,3 +82,5 @@ ngay trên điện thoại.
 - `chime.wav / beeps.wav / marimba.wav` — âm thanh báo thức
 
 Build IPA: GitHub Actions (macos-15), Release `ipa-latest`.
+
+<!-- build trigger 2026-12-24 intel retry -->
