@@ -40,7 +40,7 @@ struct ItemEditorView: View {
                     TextField("Chi tiết (không bắt buộc)", text: $note, axis: .vertical)
                         .lineLimit(2...4)
                 }
-                Section("Thời gian") {
+                Section {
                     DatePicker("Ngày giờ hẹn", selection: $dueDate)
                         .environment(\.locale, DateFmt.vi)
                     LabeledContent("Ngày âm", value: LunarCalendar.from(dueDate).text
@@ -51,6 +51,8 @@ struct ItemEditorView: View {
                     Picker("Lặp lại", selection: $repeatRule) {
                         ForEach(RepeatRule.allCases) { Text($0.label).tag($0) }
                     }
+                } header: {
+                    Text("Thời gian")
                 } footer: {
                     if repeatRule == .none
                         && dueDate.addingTimeInterval(-TimeInterval(remindBefore.rawValue)) <= Date() {
@@ -60,13 +62,15 @@ struct ItemEditorView: View {
                         Text("Báo thức tự kêu đúng giờ kể cả khi đóng app, miễn là bạn đã cho phép thông báo.")
                     }
                 }
-                Section("Báo thức") {
+                Section {
                     Picker("Âm thanh", selection: $sound) {
                         ForEach(AlarmSound.allCases) { Text($0.label).tag($0) }
                     }
                     .onChange(of: sound) { _, newValue in preview(newValue) }
                     Toggle("Đánh dấu quan trọng", isOn: $isImportant)
                         .tint(.orange)
+                } header: {
+                    Text("Báo thức")
                 }
                 if existing != nil {
                     Section {
