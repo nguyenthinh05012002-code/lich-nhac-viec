@@ -6,7 +6,7 @@ struct CalendarView: View {
         from: Calendar.current.dateComponents([.year, .month], from: Date())) ?? Date()
     @State private var selectedDay: Date = Calendar.current.startOfDay(for: Date())
     @State private var editingItem: ReminderItem?
-    @State private var addingForDay: Date?
+    @State private var addingForDay: IdentifiableDate?
 
     private let cal = Calendar.current
     private let weekdayLabels = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
@@ -50,7 +50,7 @@ struct CalendarView: View {
                     .presentationDragIndicator(.visible)
             }
             .sheet(item: $addingForDay) { day in
-                ItemEditorView(prefilledDate: defaultTime(on: day))
+                ItemEditorView(prefilledDate: defaultTime(on: day.date))
                     .presentationDragIndicator(.visible)
             }
         }
@@ -144,7 +144,7 @@ struct CalendarView: View {
                 }
                 Spacer()
                 Button {
-                    addingForDay = selectedDay
+                    addingForDay = IdentifiableDate(date: selectedDay)
                 } label: {
                     Label("Thêm việc", systemImage: "plus.circle.fill")
                         .font(.subheadline.weight(.semibold))
@@ -183,6 +183,7 @@ struct CalendarView: View {
     }
 }
 
-extension Date: @retroactive Identifiable {
-    public var id: TimeInterval { timeIntervalSince1970 }
+struct IdentifiableDate: Identifiable {
+    let date: Date
+    var id: TimeInterval { date.timeIntervalSince1970 }
 }
