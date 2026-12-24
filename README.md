@@ -80,3 +80,5 @@ ngay trên điện thoại.
   17/2/2026 = 1/1 Bính Ngọ, 23/12/2026 = 15/11, 25/9/2026 = 15/8
 - `Store` — lưu dữ liệu JSON trên máy
 - `chime.wav / beeps.wav / marimba.wav` — âm thanh báo thức
+
+Build IPA: GitHub Actions (macos-15), Release `ipa-latest`.
