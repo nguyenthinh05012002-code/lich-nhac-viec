@@ -74,7 +74,7 @@ struct ItemEditorView: View {
                 }
                 if existing != nil {
                     Section {
-                        Button("Xoá việc này", role: .destructive) {
+                        Button("Xóa việc này", role: .destructive) {
                             if let existing { store.delete(existing) }
                             dismiss()
                         }
@@ -85,7 +85,7 @@ struct ItemEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Huỷ") { dismiss() }
+                    Button("Hủy") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Lưu") { save() }

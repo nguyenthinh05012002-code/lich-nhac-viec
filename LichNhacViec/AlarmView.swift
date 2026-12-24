@@ -19,7 +19,7 @@ struct AlarmView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            Color(red: 0.10, green: 0.08, blue: 0.07).ignoresSafeArea()
             VStack(spacing: 28) {
                 Spacer()
                 bell
@@ -71,7 +71,7 @@ struct AlarmView: View {
                             .buttonStyle(ElasticButtonStyle())
                         }
                     }
-                    Text("Báo lại sau")
+                    Text("Báo lại sau ít phút")
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.55))
                 }
@@ -90,29 +90,24 @@ struct AlarmView: View {
         ZStack {
             ForEach(0..<3, id: \.self) { i in
                 Circle()
-                    .stroke(Color.orange.opacity(0.35), lineWidth: 2)
-                    .frame(width: 120, height: 120)
-                    .scaleEffect(ringing ? 1.9 : 1.0)
-                    .opacity(ringing ? 0 : 0.8)
+                    .stroke(Color.orange.opacity(0.30), lineWidth: 2)
+                    .frame(width: 150, height: 150)
+                    .scaleEffect(ringing ? 1.8 : 1.0)
+                    .opacity(ringing ? 0 : 0.7)
                     .animation(
                         .easeOut(duration: 1.6)
                             .repeatForever(autoreverses: false)
                             .delay(Double(i) * 0.5),
                         value: ringing)
             }
-            Circle()
-                .fill(Color.orange)
-                .frame(width: 104, height: 104)
-                .shadow(color: .orange.opacity(0.55), radius: 28, y: 8)
-            Image(systemName: "bell.fill")
-                .font(.system(size: 46, weight: .semibold))
-                .foregroundStyle(.white)
-                .rotationEffect(.degrees(ringing ? 14 : -14), anchor: .top)
+            BellMascot(ringing: ringing)
+                .rotationEffect(.degrees(ringing ? 9 : -9), anchor: .top)
+                .offset(y: ringing ? -6 : 4)
                 .animation(
-                    .easeInOut(duration: 0.16).repeatForever(autoreverses: true),
+                    .easeInOut(duration: 0.22).repeatForever(autoreverses: true),
                     value: ringing)
         }
-        .frame(height: 220)
+        .frame(height: 230)
     }
 
     private func start() {
@@ -171,5 +166,108 @@ struct AlarmView: View {
             sound: item.sound,
             minutes: minutes)
         dismiss()
+    }
+}
+
+
+/// Cute bell mascot drawn with SwiftUI shapes: happy face, rosy cheeks and
+/// twinkling sparkles, so the alarm feels like a little GIF.
+struct BellMascot: View {
+    let ringing: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            sparkle(x: -92, y: -52, size: 22, color: .orange, delay: 0)
+            sparkle(x: 94, y: -30, size: 17, color: .red, delay: 0.25)
+            sparkle(x: 84, y: 42, size: 13, color: .yellow, delay: 0.5)
+
+            // clapper
+            Circle()
+                .fill(Color(red: 0.95, green: 0.55, blue: 0.08))
+                .frame(width: 34, height: 34)
+                .offset(y: 78)
+            // body dome
+            Ellipse()
+                .fill(Color(red: 1.0, green: 0.69, blue: 0.13))
+                .frame(width: 132, height: 146)
+                .offset(y: -6)
+            // flared skirt
+            Path { path in
+                path.move(to: CGPoint(x: -66, y: 34))
+                path.addLine(to: CGPoint(x: 66, y: 34))
+                path.addLine(to: CGPoint(x: 86, y: 78))
+                path.addLine(to: CGPoint(x: -86, y: 78))
+                path.closeSubpath()
+            }
+            .fill(Color(red: 1.0, green: 0.69, blue: 0.13))
+            .frame(width: 172, height: 112)
+            .offset(y: 22)
+            // bottom rim
+            RoundedRectangle(cornerRadius: 9)
+                .fill(Color(red: 0.95, green: 0.55, blue: 0.08))
+                .frame(width: 172, height: 18)
+                .offset(y: 72)
+            // glossy highlight
+            Ellipse()
+                .fill(Color.white.opacity(0.35))
+                .frame(width: 34, height: 58)
+                .offset(x: -30, y: -34)
+            // knob
+            Circle()
+                .fill(Color(red: 0.95, green: 0.55, blue: 0.08))
+                .frame(width: 30, height: 30)
+                .offset(y: -86)
+            // happy closed eyes
+            eye.offset(x: -30, y: 2)
+            eye.offset(x: 30, y: 2)
+            // smile
+            Path { path in
+                path.addArc(center: CGPoint(x: 0, y: 8), radius: 17,
+                            startAngle: .degrees(20), endAngle: .degrees(160),
+                            clockwise: false)
+            }
+            .stroke(Color(red: 0.23, green: 0.16, blue: 0.13),
+                    style: StrokeStyle(lineWidth: 6, lineCap: .round))
+            .frame(width: 60, height: 40)
+            .offset(y: 14)
+            // rosy cheeks
+            Ellipse()
+                .fill(Color(red: 1.0, green: 0.59, blue: 0.55).opacity(0.85))
+                .frame(width: 28, height: 17)
+                .offset(x: -48, y: 26)
+            Ellipse()
+                .fill(Color(red: 1.0, green: 0.59, blue: 0.55).opacity(0.85))
+                .frame(width: 28, height: 17)
+                .offset(x: 48, y: 26)
+        }
+        .frame(width: 220, height: 210)
+        .shadow(color: .orange.opacity(0.45), radius: 26, y: 10)
+    }
+
+    private var eye: some View {
+        Path { path in
+            path.addArc(center: .zero, radius: 11,
+                        startAngle: .degrees(190), endAngle: .degrees(350),
+                        clockwise: false)
+        }
+        .stroke(Color(red: 0.23, green: 0.16, blue: 0.13),
+                style: StrokeStyle(lineWidth: 6, lineCap: .round))
+        .frame(width: 30, height: 22)
+    }
+
+    private func sparkle(x: CGFloat, y: CGFloat, size: CGFloat,
+                         color: Color, delay: Double) -> some View {
+        Image(systemName: "sparkle")
+            .font(.system(size: size, weight: .bold))
+            .foregroundStyle(color)
+            .scaleEffect(ringing && !reduceMotion ? 1.25 : 0.7)
+            .opacity(ringing ? 1 : 0.35)
+            .offset(x: x, y: y)
+            .animation(
+                .easeInOut(duration: 0.45)
+                    .repeatForever(autoreverses: true)
+                    .delay(delay),
+                value: ringing)
     }
 }

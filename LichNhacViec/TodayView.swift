@@ -11,12 +11,11 @@ struct TodayView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 22) {
                     header.entrance(0)
                     if store.notificationsDenied {
                         permissionBanner.entrance(1)
                     }
-                    summary.entrance(1)
                     if let next = store.nextAlarm {
                         nextAlarmCard(next).entrance(2)
                     }
@@ -67,7 +66,7 @@ struct TodayView: View {
                 .font(.headline)
                 .foregroundStyle(.red)
             Text(DateFmt.dayMonth(today))
-                .font(.system(size: 44, weight: .bold))
+                .font(.system(size: 36, weight: .bold))
             Text(lunarLine)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -103,32 +102,6 @@ struct TodayView: View {
         }
     }
 
-    private var summary: some View {
-        Card {
-            HStack(spacing: 0) {
-                summaryCell(value: store.unresolved.count, label: "Chưa xử lý", color: .primary)
-                Divider().frame(height: 36)
-                summaryCell(value: store.overdue.count, label: "Quá hạn",
-                            color: store.overdue.isEmpty ? .primary : .red)
-                Divider().frame(height: 36)
-                summaryCell(value: store.dueToday.count, label: "Hôm nay", color: .primary)
-            }
-        }
-    }
-
-    private func summaryCell(value: Int, label: String, color: Color) -> some View {
-        VStack(spacing: 2) {
-            Text("\(value)")
-                .font(.system(size: 28, weight: .bold, design: .rounded))
-                .foregroundStyle(color)
-                .contentTransition(.numericText())
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
     private func nextAlarmCard(_ item: ReminderItem) -> some View {
         HStack(spacing: 14) {
             ZStack {
@@ -138,25 +111,22 @@ struct TodayView: View {
                     .font(.title3)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text("Báo thức sắp tới")
+                Text("Sắp kêu")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(.white.opacity(0.65))
+                    .foregroundStyle(.orange)
                 Text(item.title)
                     .font(.headline)
-                    .foregroundStyle(.white)
                     .lineLimit(1)
                 Text("Kêu lúc \(DateFmt.short(item.nextFireDate(after: Date()) ?? item.fireDate)) · \(item.sound.label)")
                     .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(.secondary)
             }
             Spacer()
             Text(DateFmt.time(item.dueDate))
-                .font(.system(size: 26, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
+                .font(.system(size: 24, weight: .bold, design: .rounded))
         }
         .padding(16)
-        .background(Color.black, in: RoundedRectangle(cornerRadius: 20))
-        .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
     }
 
     private func section(title: String, items: [ReminderItem], color: Color) -> some View {

@@ -69,7 +69,7 @@ struct UnresolvedView: View {
                                     Button(role: .destructive) {
                                         store.delete(item)
                                     } label: {
-                                        Label("Xoá", systemImage: "trash")
+                                        Label("Xóa", systemImage: "trash")
                                     }
                                 }
                                 .swipeActions(edge: .leading) {

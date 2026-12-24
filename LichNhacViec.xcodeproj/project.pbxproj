@@ -23,6 +23,7 @@
 		AA0000000000000000000045 /* chime.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000014 /* chime.wav */; };
 		AA0000000000000000000046 /* beeps.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000015 /* beeps.wav */; };
 		AA0000000000000000000047 /* marimba.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000016 /* marimba.wav */; };
+		AA0000000000000000000051 /* bell.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000050 /* bell.png */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -43,6 +44,7 @@
 		AA0000000000000000000014 /* chime.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = chime.wav; sourceTree = "<group>"; };
 		AA0000000000000000000015 /* beeps.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = beeps.wav; sourceTree = "<group>"; };
 		AA0000000000000000000016 /* marimba.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = marimba.wav; sourceTree = "<group>"; };
+		AA0000000000000000000050 /* bell.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = bell.png; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -83,6 +85,7 @@
 				AA0000000000000000000014 /* chime.wav */,
 				AA0000000000000000000015 /* beeps.wav */,
 				AA0000000000000000000016 /* marimba.wav */,
+				AA0000000000000000000050 /* bell.png */,
 			);
 			path = LichNhacViec;
 			sourceTree = "<group>";
@@ -157,6 +160,7 @@
 				AA0000000000000000000045 /* chime.wav in Resources */,
 				AA0000000000000000000046 /* beeps.wav in Resources */,
 				AA0000000000000000000047 /* marimba.wav in Resources */,
+				AA0000000000000000000051 /* bell.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

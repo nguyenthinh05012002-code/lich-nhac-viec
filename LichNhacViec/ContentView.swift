@@ -10,7 +10,6 @@ struct ContentView: View {
             TabView {
                 TodayView()
                     .tabItem { Label("Hôm nay", systemImage: "sun.max.fill") }
-                    .badge(store.overdue.count)
                 CalendarView()
                     .tabItem { Label("Lịch", systemImage: "calendar") }
                 UnresolvedView()
@@ -25,9 +24,9 @@ struct ContentView: View {
                 Image(systemName: "plus")
                     .font(.title2.weight(.bold))
                     .foregroundStyle(.white)
-                    .frame(width: 58, height: 58)
+                    .frame(width: 54, height: 54)
                     .background(Color.blue, in: Circle())
-                    .shadow(color: .blue.opacity(0.4), radius: 12, y: 6)
+                    .shadow(color: .blue.opacity(0.3), radius: 10, y: 5)
             }
             .buttonStyle(ElasticButtonStyle())
             .padding(.trailing, 20)

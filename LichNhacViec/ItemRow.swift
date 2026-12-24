@@ -47,13 +47,8 @@ struct ItemRow: View {
                     .foregroundStyle(item.isOverdue ? Color.red : Color.secondary)
             }
             Spacer()
-            if item.isOverdue {
-                Text("Quá hạn")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.red)
-            }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
     }
 }
 

@@ -95,90 +95,219 @@ def make_marimba() -> list[float]:
     return normalize(buf)
 
 
-# ------------------------------------------------------------------ PNG icon
-def write_png(path: Path, width: int, height: int, pixel) -> None:
-    raw = bytearray()
-    for y in range(height):
-        raw.append(0)  # filter: none
-        for x in range(width):
-            raw.extend(pixel(x, y))
+# ------------------------------------------------------------------ PNG art
+# Tiny supersampled rasterizer (stdlib only): shapes are drawn at 2x and
+# box-downsampled, so edges come out smooth instead of jagged/crude.
+
+SS = 2
+
+
+class Canvas:
+    def __init__(self, size: int):
+        self.size = size
+        self.px = bytearray(size * size * 3)
+
+    def _span(self, y: int, x0: int, x1: int, color, alpha: float = 1.0):
+        if y < 0 or y >= self.size:
+            return
+        x0 = max(0, x0); x1 = min(self.size, x1)
+        if x1 <= x0:
+            return
+        base = (y * self.size + x0) * 3
+        n = x1 - x0
+        if alpha >= 1.0:
+            self.px[base:base + n * 3] = bytes(color) * n
+        else:
+            inv = 1.0 - alpha
+            for i in range(base, base + n * 3, 3):
+                self.px[i] = int(color[0] * alpha + self.px[i] * inv)
+                self.px[i + 1] = int(color[1] * alpha + self.px[i + 1] * inv)
+                self.px[i + 2] = int(color[2] * alpha + self.px[i + 2] * inv)
+
+    def gradient(self, top, bottom):
+        for y in range(self.size):
+            t = y / max(1, self.size - 1)
+            c = tuple(int(top[i] + (bottom[i] - top[i]) * t) for i in range(3))
+            self._span(y, 0, self.size, c)
+
+    def rect(self, x, y, w, h, color, alpha=1.0):
+        for yy in range(int(y), int(y + h)):
+            self._span(yy, int(x), int(x + w), color, alpha)
+
+    def rounded_rect(self, x, y, w, h, r, color, alpha=1.0):
+        for yy in range(int(y), int(y + h)):
+            cy = min(max(yy, y + r), y + h - r)
+            dy = yy - cy
+            inset = r - math.sqrt(max(0.0, r * r - dy * dy)) if abs(dy) > 0 else 0
+            self._span(yy, int(x + inset), int(x + w - inset), color, alpha)
+
+    def ellipse(self, cx, cy, rx, ry, color, alpha=1.0, y_top=None, y_bottom=None):
+        y0 = int(cy - ry) if y_top is None else int(y_top)
+        y1 = int(cy + ry) if y_bottom is None else int(y_bottom)
+        for yy in range(y0, y1):
+            t = (yy - cy) / ry
+            if abs(t) >= 1:
+                continue
+            dx = rx * math.sqrt(1 - t * t)
+            self._span(yy, int(cx - dx), int(cx + dx), color, alpha)
+
+    def circle(self, cx, cy, r, color, alpha=1.0):
+        self.ellipse(cx, cy, r, r, color, alpha)
+
+    def polygon(self, pts, color, alpha=1.0):
+        ys = [p[1] for p in pts]
+        for yy in range(int(min(ys)), int(max(ys)) + 1):
+            nodes = []
+            for i in range(len(pts)):
+                x1, y1 = pts[i]; x2, y2 = pts[(i + 1) % len(pts)]
+                if (y1 <= yy < y2) or (y2 <= yy < y1):
+                    nodes.append(x1 + (yy - y1) * (x2 - x1) / (y2 - y1))
+            nodes.sort()
+            for i in range(0, len(nodes) - 1, 2):
+                self._span(yy, int(nodes[i]), int(nodes[i + 1]), color, alpha)
+
+    def capsule(self, x1, y1, x2, y2, r, color, alpha=1.0):
+        for yy in range(int(min(y1, y2) - r), int(max(y1, y2) + r) + 1):
+            for xx in range(int(min(x1, x2) - r), int(max(x1, x2) + r) + 1):
+                # distance point->segment
+                dx, dy = x2 - x1, y2 - y1
+                L = dx * dx + dy * dy or 1
+                t = max(0.0, min(1.0, ((xx - x1) * dx + (yy - y1) * dy) / L))
+                if math.hypot(xx - (x1 + t * dx), yy - (y1 + t * dy)) <= r:
+                    self._span(yy, xx, xx + 1, color, alpha)
+
+    def arc(self, cx, cy, r, width, a0, a1, color, alpha=1.0):
+        steps = 60
+        prev = None
+        for i in range(steps + 1):
+            a = a0 + (a1 - a0) * i / steps
+            p = (cx + r * math.cos(a), cy + r * math.sin(a))
+            if prev:
+                self.capsule(prev[0], prev[1], p[0], p[1], width / 2, color, alpha)
+            prev = p
+
+    def sparkle(self, cx, cy, r, color, alpha=1.0):
+        pts = []
+        for i in range(8):
+            ang = math.pi / 4 * i - math.pi / 2
+            rad = r if i % 2 == 0 else r * 0.32
+            pts.append((cx + rad * math.cos(ang), cy + rad * math.sin(ang)))
+        self.polygon(pts, color, alpha)
+
+    def downsample(self) -> bytes:
+        out_size = self.size // SS
+        raw = bytearray()
+        for y in range(out_size):
+            raw.append(0)
+            for x in range(out_size):
+                for ch in range(3):
+                    s = 0
+                    for dy in range(SS):
+                        base = ((y * SS + dy) * self.size + x * SS) * 3 + ch
+                        for dx in range(SS):
+                            s += self.px[base + dx * 3]
+                    raw.append(s // (SS * SS))
+        return bytes(raw)
+
+
+def write_png_canvas(path: Path, canvas: Canvas) -> None:
+    size = canvas.size // SS
+    raw = canvas.downsample()
 
     def chunk(tag: bytes, data: bytes) -> bytes:
         return (struct.pack(">I", len(data)) + tag + data
                 + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF))
 
     png = (b"\x89PNG\r\n\x1a\n"
-           + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
-           + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
+           + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+           + chunk(b"IDAT", zlib.compress(raw, 9))
            + chunk(b"IEND", b""))
     path.write_bytes(png)
 
 
-# Seven-segment style digits for the big date number.
-SEGMENTS = {
-    "0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc",
-    "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abfgcd",
-}
+# Palette: warm cream, Apple-calendar red, friendly orange bell. No purple-pink.
+CREAM_TOP = (255, 248, 238)
+CREAM_BOT = (255, 233, 214)
+RED = (255, 69, 58)
+RED_DARK = (235, 52, 44)
+WHITE = (255, 255, 255)
+BELL = (255, 176, 32)
+BELL_LIGHT = (255, 205, 92)
+BELL_DARK = (242, 140, 20)
+INK = (58, 42, 32)
+CHEEK = (255, 150, 140)
+DOT = (232, 222, 210)
 
 
-def in_digit(ch: str, x: float, y: float) -> bool:
-    """x, y in 0..1 within the digit box; segment thickness 0.16."""
-    t = 0.16
-    segs = SEGMENTS[ch]
-    checks = {
-        "a": y < t and t < x < 1 - t,
-        "g": abs(y - 0.5) < t / 2 and t < x < 1 - t,
-        "d": y > 1 - t and t < x < 1 - t,
-        "f": x < t and t < y < 0.5,
-        "b": x > 1 - t and t < y < 0.5,
-        "e": x < t and 0.5 < y < 1 - t,
-        "c": x > 1 - t and 0.5 < y < 1 - t,
-    }
-    return any(checks[s] for s in segs)
+def draw_bell(cv: Canvas, cx: float, cy: float, s: float):
+    """Cute bell mascot centred at (cx, cy); s = half-width in canvas px."""
+    # soft shadow
+    cv.ellipse(cx, cy + s * 1.18, s * 0.72, s * 0.14, (214, 180, 150), alpha=0.55)
+    # clapper
+    cv.circle(cx, cy + s * 0.92, s * 0.20, BELL_DARK)
+    # body: dome + flared skirt
+    cv.ellipse(cx, cy - s * 0.08, s * 0.78, s * 0.86, BELL, y_bottom=cy + s * 0.55)
+    cv.polygon([(cx - s * 0.78, cy + s * 0.30), (cx + s * 0.78, cy + s * 0.30),
+                (cx + s * 1.0, cy + s * 0.88), (cx - s * 1.0, cy + s * 0.88)], BELL)
+    cv.rounded_rect(cx - s * 1.0, cy + s * 0.80, s * 2.0, s * 0.20, s * 0.10, BELL_DARK)
+    # glossy highlight
+    cv.ellipse(cx - s * 0.34, cy - s * 0.42, s * 0.20, s * 0.34, BELL_LIGHT, alpha=0.85)
+    # knob
+    cv.circle(cx, cy - s * 1.02, s * 0.17, BELL_DARK)
+    cv.circle(cx - s * 0.05, cy - s * 1.08, s * 0.06, BELL_LIGHT)
+    # face: happy closed-arc eyes, smile, cheeks
+    for ex in (-0.34, 0.34):
+        cv.arc(cx + ex * s, cy + s * 0.06, s * 0.13, s * 0.075,
+               math.pi * 1.08, math.pi * 1.92, INK)
+    cv.arc(cx, cy + s * 0.14, s * 0.20, s * 0.08, math.pi * 0.15, math.pi * 0.85, INK)
+    cv.ellipse(cx - s * 0.56, cy + s * 0.30, s * 0.16, s * 0.10, CHEEK, alpha=0.8)
+    cv.ellipse(cx + s * 0.56, cy + s * 0.30, s * 0.16, s * 0.10, CHEEK, alpha=0.8)
+    # sparkles
+    cv.sparkle(cx - s * 1.28, cy - s * 0.55, s * 0.20, BELL)
+    cv.sparkle(cx + s * 1.30, cy - s * 0.30, s * 0.15, RED)
+    cv.sparkle(cx + s * 1.18, cy + s * 0.55, s * 0.11, BELL_DARK)
 
 
-def icon_pixel(x: int, y: int):
-    size = 1024
-    u, v = x / size, y / size
-    white = (255, 255, 255)
-    red = (255, 59, 48)        # Apple Calendar red
-    black = (28, 28, 30)
-    gray = (174, 174, 178)
-    orange = (255, 149, 0)
+def make_icon() -> Canvas:
+    size = 1024 * SS
+    cv = Canvas(size)
+    cv.gradient(CREAM_TOP, CREAM_BOT)
+    u = size / 1024.0
+    # calendar card with soft shadow
+    cv.rounded_rect(150 * u, 176 * u, 724 * u, 724 * u, 120 * u, (226, 196, 170), alpha=0.6)
+    cv.rounded_rect(150 * u, 150 * u, 724 * u, 724 * u, 120 * u, WHITE)
+    # red header (clip by drawing rounded top + square bottom of header)
+    cv.rounded_rect(150 * u, 150 * u, 724 * u, 210 * u, 120 * u, RED)
+    cv.rect(150 * u, 255 * u, 724 * u, 105 * u, RED)
+    # binder rings
+    for cx in (330, 694):
+        cv.rounded_rect((cx - 26) * u, 96 * u, 52 * u, 150 * u, 26 * u, RED_DARK)
+        cv.rounded_rect((cx - 26) * u, 96 * u, 22 * u, 150 * u, 11 * u, (255, 120, 110))
+    # weekday dots row on header
+    for i in range(5):
+        cv.circle((382 + i * 65) * u, 255 * u, 15 * u, WHITE, alpha=0.9)
+    draw_bell(cv, 512 * u, 575 * u, 185 * u)
+    return cv
 
-    # Red header band (top 26%), white page below.
-    if v < 0.26:
-        color = red
-        # Two binder rings.
-        for cx in (0.30, 0.70):
-            if abs(u - cx) < 0.028 and 0.05 < v < 0.21:
-                color = white
-        return color
 
-    color = white
-    # Big date number "23" centred.
-    for i, ch in enumerate("23"):
-        x0 = 0.24 + i * 0.30
-        if x0 <= u <= x0 + 0.24 and 0.40 <= v <= 0.78:
-            if in_digit(ch, (u - x0) / 0.24, (v - 0.40) / 0.38):
-                color = black
-    # Gray weekday lines under the number.
-    if 0.84 < v < 0.875 and 0.34 < u < 0.66:
-        color = gray
-    # Orange bell badge, bottom-right circle with a white dot.
-    dx, dy = u - 0.80, v - 0.82
-    dist = math.hypot(dx, dy)
-    if dist < 0.13:
-        color = orange
-        if dist < 0.045:
-            color = white
-    return color
+def make_bell_attachment() -> Canvas:
+    """Cute image attached to notifications (shown as thumbnail / expanded)."""
+    size = 512 * SS
+    cv = Canvas(size)
+    cv.gradient(CREAM_TOP, CREAM_BOT)
+    u = size / 512.0
+    cv.circle(256 * u, 256 * u, 205 * u, WHITE, alpha=0.75)
+    draw_bell(cv, 256 * u, 270 * u, 130 * u)
+    return cv
 
 
 def main() -> None:
     ICON_PATH.parent.mkdir(parents=True, exist_ok=True)
-    write_png(ICON_PATH, 1024, 1024, icon_pixel)
+    write_png_canvas(ICON_PATH, make_icon())
     print(f"icon -> {ICON_PATH}")
+    bell_path = APP_DIR / "bell.png"
+    write_png_canvas(bell_path, make_bell_attachment())
+    print(f"bell -> {bell_path}")
     for name, maker in (("chime", make_chime), ("beeps", make_beeps),
                         ("marimba", make_marimba)):
         path = APP_DIR / f"{name}.wav"
@@ -188,6 +317,7 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
 
 
 SCHEME_XML = '<?xml version="1.0" encoding="UTF-8"?>\n<Scheme LastUpgradeVersion="1500" version="1.7">\n   <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">\n      <BuildActionEntries>\n         <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">\n            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="AA0000000000000000000021" BuildableName="LichNhacViec.app" BlueprintName="LichNhacViec" ReferencedContainer="container:LichNhacViec.xcodeproj"/>\n         </BuildActionEntry>\n      </BuildActionEntries>\n   </BuildAction>\n   <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES">\n      <Testables/>\n   </TestAction>\n   <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" debugServiceExtension="internal" allowLocationSimulation="YES">\n      <BuildableProductRunnable runnableDebuggingMode="0">\n         <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="AA0000000000000000000021" BuildableName="LichNhacViec.app" BlueprintName="LichNhacViec" ReferencedContainer="container:LichNhacViec.xcodeproj"/>\n      </BuildableProductRunnable>\n   </LaunchAction>\n   <ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES" savedToolIdentifier="" useCustomWorkingDirectory="NO" debugDocumentVersioning="YES">\n      <BuildableProductRunnable runnableDebuggingMode="0">\n         <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="AA0000000000000000000021" BuildableName="LichNhacViec.app" BlueprintName="LichNhacViec" ReferencedContainer="container:LichNhacViec.xcodeproj"/>\n      </BuildableProductRunnable>\n   </ProfileAction>\n   <AnalyzeAction buildConfiguration="Debug"/>\n   <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/>\n</Scheme>\n'

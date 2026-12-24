@@ -112,7 +112,9 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
     func snooze(itemID: UUID, title: String, body: String, sound: AlarmSound, minutes: Int) {
         let content = UNMutableNotificationContent()
         content.title = title
+        content.subtitle = "Đến giờ rồi nè!"
         content.body = body
+        attachBell(to: content)
         content.sound = notificationSound(for: sound)
         content.categoryIdentifier = Self.categoryID
         content.interruptionLevel = .timeSensitive
@@ -128,7 +130,9 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
 
     private func makeContent(for item: ReminderItem, dueDate: Date) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
-        content.title = item.isImportant ? "Quan trọng: \(item.title)" : item.title
+        content.title = item.isImportant ? "⭐ \(item.title)" : "🔔 \(item.title)"
+        content.subtitle = "Đến giờ rồi nè!"
+        attachBell(to: content)
         let lunar = LunarCalendar.from(dueDate)
         var body = "Hẹn lúc \(DateFmt.time(dueDate)) · \(DateFmt.dayMonth(dueDate)) · \(lunar.text)"
         if !item.note.isEmpty { body += "\n\(item.note)" }
@@ -143,6 +147,22 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         content.badge = NSNumber(value: max(1, badgeCount))
         content.userInfo = ["itemID": item.id.uuidString, "sound": item.sound.rawValue]
         return content
+    }
+
+    /// Attach the cute bell image so the notification shows a friendly
+    /// picture (thumbnail on the banner, big when long-pressed).
+    /// The system moves the file, so hand it a fresh copy each time.
+    private func attachBell(to content: UNMutableNotificationContent) {
+        guard let source = Bundle.main.url(forResource: "bell", withExtension: "png") else { return }
+        let copy = FileManager.default.temporaryDirectory
+            .appendingPathComponent("bell-\(UUID().uuidString).png")
+        do {
+            try FileManager.default.copyItem(at: source, to: copy)
+            content.attachments = [try UNNotificationAttachment(
+                identifier: "bell", url: copy, options: nil)]
+        } catch {
+            // Notification still works without the picture.
+        }
     }
 
     private func notificationSound(for sound: AlarmSound) -> UNNotificationSound {

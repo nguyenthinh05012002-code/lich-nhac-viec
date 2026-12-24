@@ -14,7 +14,7 @@ struct CalendarView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(spacing: 20) {
                     monthHeader.entrance(0)
                     Card {
                         VStack(spacing: 10) {
@@ -30,7 +30,7 @@ struct CalendarView: View {
                                       spacing: 6) {
                                 ForEach(Array(cells.enumerated()), id: \.offset) { index, day in
                                     if let day {
-                                        dayCell(day).entrance(index)
+                                        dayCell(day)
                                     } else {
                                         Color.clear.frame(height: 52)
                                     }
