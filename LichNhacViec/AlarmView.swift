@@ -100,13 +100,10 @@ struct AlarmView: View {
                             .delay(Double(i) * 0.5),
                         value: ringing)
             }
-            StickerImage(sticker: item.sticker == .happy ? .excited : item.sticker, size: 170)
+            // Animated GIF mascot (falls back to the static sticker)
+            StickerAnimatedImage(
+                sticker: item.sticker == .happy ? .excited : item.sticker, size: 190)
                 .shadow(color: .orange.opacity(0.35), radius: 24)
-                .rotationEffect(.degrees(ringing ? 9 : -9), anchor: .top)
-                .offset(y: ringing ? -6 : 4)
-                .animation(
-                    .easeInOut(duration: 0.22).repeatForever(autoreverses: true),
-                    value: ringing)
         }
         .frame(height: 230)
     }

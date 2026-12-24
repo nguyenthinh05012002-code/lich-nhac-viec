@@ -82,11 +82,11 @@ struct SettingsView: View {
                         StickerGalleryView()
                     } label: {
                         HStack(spacing: 12) {
-                            StickerImage(sticker: .catShocked, size: 48)
+                            StickerAnimatedImage(sticker: .catShocked, size: 48)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Kho meme mèo")
                                     .font(.body.weight(.medium))
-                                Text("\(Sticker.catMemes.count) sticker mèo + \(Sticker.bellStickers.count) sticker chuông")
+                                Text("\(Sticker.gifStickers.count) GIF động + \(Sticker.allCases.count) sticker mèo/chuông")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -98,7 +98,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Sticker")
                 } footer: {
-                    Text("Sticker trong app là bộ vẽ riêng, hiện trên thông báo và màn hình báo thức. Liên kết GIPHY mở trong Safari.")
+                    Text("GIF và sticker trong app là bộ vẽ riêng, đã ghép sẵn vào app, hiện động trên báo thức và thông báo. Liên kết GIPHY mở trong Safari.")
                 }
             }
             .navigationTitle("Cài đặt")

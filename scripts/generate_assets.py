@@ -4,6 +4,7 @@
 These binary assets are not committed to git; the GitHub Actions workflow runs
 this script before xcodebuild so the .app bundle contains them.
 """
+import base64
 import math
 import struct
 import wave
@@ -582,6 +583,17 @@ def main() -> None:
         path = APP_DIR / f"sticker-{kind}.png"
         write_png_canvas(path, make_sticker(kind))
         print(f"sticker -> {path}")
+    # Original animated GIFs, base64-embedded in gif_assets.py (text-only push)
+    try:
+        from gif_assets import GIF_ASSETS
+    except ImportError:  # when imported as a module from repo root
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from gif_assets import GIF_ASSETS
+    for gif_name, gif_b64 in sorted(GIF_ASSETS.items()):
+        gif_path = APP_DIR / gif_name
+        gif_path.write_bytes(base64.b64decode(gif_b64))
+        print(f"gif -> {gif_path}")
     for name, maker in (("chime", make_chime), ("beeps", make_beeps),
                         ("marimba", make_marimba)):
         path = APP_DIR / f"{name}.wav"

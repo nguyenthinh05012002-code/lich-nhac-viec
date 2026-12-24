@@ -153,12 +153,18 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
     /// picture (thumbnail on the banner, big when long-pressed).
     /// The system moves the file, so hand it a fresh copy each time.
     private func attachBell(to content: UNMutableNotificationContent, sticker: Sticker? = nil) {
-        let source = sticker.flatMap {
+        // Prefer the animated GIF so the notification moves when expanded;
+        // fall back to the static sticker PNG, then the bell picture.
+        let gifSource = sticker?.gifName.flatMap {
+            Bundle.main.url(forResource: $0, withExtension: "gif")
+        }
+        let source = gifSource ?? sticker.flatMap {
             Bundle.main.url(forResource: $0.fileName, withExtension: "png")
         } ?? Bundle.main.url(forResource: "bell", withExtension: "png")
         guard let source else { return }
         let copy = FileManager.default.temporaryDirectory
-            .appendingPathComponent("sticker-\(UUID().uuidString).png")
+            .appendingPathComponent(
+                "sticker-\(UUID().uuidString).\(source.pathExtension)")
         do {
             try FileManager.default.copyItem(at: source, to: copy)
             content.attachments = [try UNNotificationAttachment(

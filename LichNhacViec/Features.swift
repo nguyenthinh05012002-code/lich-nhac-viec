@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import ImageIO
 
 // MARK: - Theme
 
@@ -306,6 +307,19 @@ enum Sticker: String, CaseIterable, Identifiable {
     static var catMemes: [Sticker] { allCases.filter { $0.isCatMeme } }
     var id: String { rawValue }
     var fileName: String { "sticker-\(rawValue)" }
+    /// Original animated GIF for this sticker, if one was drawn.
+    var gifName: String? {
+        switch self {
+        case .excited, .party, .sleepy, .love, .catSleepy, .catShocked,
+             .catParty, .catLove, .catDeadline, .catDone, .catCelebrate,
+             .catLazy:
+            return "gif-\(rawValue)"
+        default:
+            return nil
+        }
+    }
+    var hasGIF: Bool { gifName != nil }
+    static var gifStickers: [Sticker] { allCases.filter { $0.hasGIF } }
     var label: String {
         switch self {
         case .happy: return "Vui vẻ"
@@ -364,6 +378,90 @@ struct StickerImage: View {
 }
 
 
+// MARK: - Animated GIF (original GIFs bundled with the app)
+
+/// Plays a bundled .gif in a UIImageView via ImageIO frame extraction.
+struct AnimatedGIFView: UIViewRepresentable {
+    let resource: String
+
+    func makeUIView(context: Context) -> UIImageView {
+        let view = UIImageView()
+        view.contentMode = .scaleAspectFit
+        view.clipsToBounds = true
+        view.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        view.setContentHuggingPriority(.defaultLow, for: .vertical)
+        load(into: view)
+        return view
+    }
+
+    func updateUIView(_ view: UIImageView, context: Context) {
+        if view.accessibilityIdentifier != resource {
+            load(into: view)
+        }
+    }
+
+    private func load(into view: UIImageView) {
+        view.accessibilityIdentifier = resource
+        view.image = Self.animatedImage(named: resource)
+        view.startAnimating()
+    }
+
+    private static let cache = NSCache<NSString, UIImage>()
+
+    static func animatedImage(named name: String) -> UIImage? {
+        if let cached = cache.object(forKey: name as NSString) {
+            return cached
+        }
+        guard let url = Bundle.main.url(forResource: name, withExtension: "gif"),
+              let data = try? Data(contentsOf: url),
+              let source = CGImageSourceCreateWithData(data as CFData, nil)
+        else { return nil }
+        let count = CGImageSourceGetCount(source)
+        var frames: [UIImage] = []
+        var duration: Double = 0
+        for index in 0..<count {
+            guard let cgImage = CGImageSourceCreateImageAtIndex(source, index, nil)
+            else { continue }
+            frames.append(UIImage(cgImage: cgImage))
+            var delay = 0.1
+            if let props = CGImageSourceCopyPropertiesAtIndex(source, index, nil)
+                as? [CFString: Any],
+               let gif = props[kCGImagePropertyGIFDictionary] as? [CFString: Any] {
+                if let unclamped = gif[kCGImagePropertyGIFUnclampedDelayTime] as? Double,
+                   unclamped > 0 {
+                    delay = unclamped
+                } else if let clamped = gif[kCGImagePropertyGIFDelayTime] as? Double,
+                          clamped > 0 {
+                    delay = clamped
+                }
+            }
+            duration += delay
+        }
+        guard frames.count > 1 else { return frames.first }
+        let image = UIImage.animatedImage(with: frames, duration: duration)
+        if let image {
+            cache.setObject(image, forKey: name as NSString)
+        }
+        return image
+    }
+}
+
+/// Sticker that animates when the sticker has a GIF, static PNG otherwise.
+struct StickerAnimatedImage: View {
+    let sticker: Sticker
+    var size: CGFloat = 44
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        if let gifName = sticker.gifName, !reduceMotion {
+            AnimatedGIFView(resource: gifName)
+                .frame(width: size, height: size)
+        } else {
+            StickerImage(sticker: sticker, size: size)
+        }
+    }
+}
+
 // MARK: - Kho meme (sticker gallery)
 
 struct StickerGalleryView: View {
@@ -375,13 +473,13 @@ struct StickerGalleryView: View {
         ScrollView {
             VStack(spacing: 22) {
                 VStack(spacing: 8) {
-                    StickerImage(sticker: preview, size: 170)
+                    StickerAnimatedImage(sticker: preview, size: 180)
                         .scaleEffect(bounce ? 1.08 : 1)
                         .rotationEffect(.degrees(bounce ? -4 : 0))
                         .shadow(color: .orange.opacity(0.25), radius: 18)
                     Text(preview.label)
                         .font(.headline)
-                    Text("Bấm một sticker để xem trước. Chọn sticker cho từng việc ở màn thêm/sửa việc, thông báo sẽ hiện đúng sticker đó.")
+                    Text("Bấm một sticker để xem trước. Sticker có nhãn GIF sẽ chuyển động trong app, màn hình báo thức và thông báo. Chọn sticker cho từng việc ở màn thêm/sửa việc nhé.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -399,7 +497,7 @@ struct StickerGalleryView: View {
                         .padding(.vertical, 12)
                         .background(Color.secondary.opacity(0.12), in: Capsule())
                 }
-                Text("Sticker trong app là bộ vẽ riêng. Liên kết trên mở GIPHY trong Safari để bạn xem thêm.")
+                Text("GIF và sticker trong app là bộ vẽ riêng, đã ghép sẵn vào app. Liên kết trên mở GIPHY trong Safari để bạn xem thêm.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -424,10 +522,20 @@ struct StickerGalleryView: View {
                         }
                     } label: {
                         VStack(spacing: 5) {
-                            StickerImage(sticker: sticker, size: 76)
+                            StickerAnimatedImage(sticker: sticker, size: 76)
                                 .overlay {
                                     if preview == sticker {
                                         Circle().stroke(Color.accentColor, lineWidth: 3)
+                                    }
+                                }
+                                .overlay(alignment: .topTrailing) {
+                                    if sticker.hasGIF {
+                                        Text("GIF")
+                                            .font(.caption2.weight(.bold))
+                                            .foregroundStyle(.white)
+                                            .padding(.horizontal, 5)
+                                            .padding(.vertical, 2)
+                                            .background(Color.orange, in: Capsule())
                                     }
                                 }
                             Text(sticker.label)

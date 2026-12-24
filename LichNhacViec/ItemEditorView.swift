@@ -153,11 +153,21 @@ struct ItemEditorView: View {
                             }
                         } label: {
                             VStack(spacing: 4) {
-                                StickerImage(sticker: sticker, size: 62)
+                                StickerAnimatedImage(sticker: sticker, size: 62)
                                     .scaleEffect(stickerRaw == sticker.rawValue ? 1.12 : 1)
                                     .overlay {
                                         if stickerRaw == sticker.rawValue {
                                             Circle().stroke(Color.accentColor, lineWidth: 3)
+                                        }
+                                    }
+                                    .overlay(alignment: .topTrailing) {
+                                        if sticker.hasGIF {
+                                            Text("GIF")
+                                                .font(.caption2.weight(.bold))
+                                                .foregroundStyle(.white)
+                                                .padding(.horizontal, 5)
+                                                .padding(.vertical, 2)
+                                                .background(Color.orange, in: Capsule())
                                         }
                                     }
                                 Text(sticker.label)
