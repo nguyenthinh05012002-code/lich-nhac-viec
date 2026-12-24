@@ -1,0 +1,44 @@
+# Build IPA chua ky tren Codemagic (may Mac M2, goi mien phi ca nhan).
+# IPA nay cai bang SideStore/AltStore (ky bang Apple ID cua ban), sau do Tin cay.
+workflows:
+  ios-unsigned-ipa:
+    name: Lich Nhac Viec IPA (chua ky)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Tao icon va chuong bao thuc
+        script: python3 scripts/generate_assets.py
+      - name: Build app cho iPhone (khong ky)
+        script: |
+          set -o pipefail
+          xcodebuild \
+            -project LichNhacViec.xcodeproj \
+            -target LichNhacViec \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$CM_BUILD_DIR/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+      - name: Dong goi thanh file IPA
+        script: |
+          APP=$(find "$CM_BUILD_DIR/DerivedData/Build/Products" -maxdepth 2 -name "LichNhacViec.app" -type d | head -1)
+          if [ -z "$APP" ]; then
+            echo "Khong tim thay LichNhacViec.app sau khi build"
+            find "$CM_BUILD_DIR/DerivedData/Build/Products" -maxdepth 3 | head -50
+            exit 1
+          fi
+          echo "App: $APP"
+          rm -rf "$CM_BUILD_DIR/Payload" "$CM_BUILD_DIR/LichNhacViec.ipa"
+          mkdir -p "$CM_BUILD_DIR/Payload"
+          cp -R "$APP" "$CM_BUILD_DIR/Payload/"
+          (cd "$CM_BUILD_DIR" && zip -qry LichNhacViec.ipa Payload)
+          ls -lh "$CM_BUILD_DIR/LichNhacViec.ipa"
+          unzip -l "$CM_BUILD_DIR/LichNhacViec.ipa" | head -30
+    artifacts:
+      - LichNhacViec.ipa
+      - /tmp/xcodebuild_logs/*.log
