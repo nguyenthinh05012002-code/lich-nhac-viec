@@ -175,7 +175,7 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         content.title = "🎉 \(label)"
         content.subtitle = "Giỏi lắm, nghỉ một chút nhé!"
         content.body = "Phiên tập trung đã kết thúc."
-        attachBell(to: content, sticker: .party)
+        attachBell(to: content, sticker: .catDone)
         content.sound = notificationSound(for: .chime)
         content.interruptionLevel = .timeSensitive
         let trigger = UNTimeIntervalNotificationTrigger(

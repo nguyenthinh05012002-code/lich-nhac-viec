@@ -312,10 +312,10 @@ def draw_heart(cv: Canvas, cx: float, cy: float, s: float, color):
                 (cx, cy + s * 1.05)], color)
 
 
-def draw_cat(cv: Canvas, cx: float, cy: float, s: float, sleepy: bool = False):
-    """Calendar cat: cream cat head, red bow, tiny calendar page below."""
-    fur = (255, 241, 222)
-    fur_dark = (240, 205, 165)
+def draw_cat(cv: Canvas, cx: float, cy: float, s: float, sleepy: bool = False,
+             mood: str = "", fur=(255, 241, 222), fur_dark=(240, 205, 165),
+             bow: bool = True):
+    """Original cute cat head; mood variants power the cat-meme sticker set."""
     # ears
     for sign in (-1, 1):
         cv.polygon([(cx + sign * s * 0.78, cy - s * 0.42),
@@ -329,27 +329,65 @@ def draw_cat(cv: Canvas, cx: float, cy: float, s: float, sleepy: bool = False):
     for dx in (-0.28, 0.0, 0.28):
         cv.capsule(cx + dx * s, cy - s * 0.72, cx + dx * s, cy - s * 0.48,
                    s * 0.045, fur_dark)
-    # eyes
+    # eyes by mood (meme expressions)
     for ex in (-0.36, 0.36):
-        if sleepy:
-            cv.arc(cx + ex * s, cy - s * 0.10, s * 0.13, s * 0.07,
+        exx, eyy = cx + ex * s, cy - s * 0.05
+        if sleepy or mood in ("lazy", "sleepy"):
+            cv.arc(exx, eyy - s * 0.05, s * 0.13, s * 0.07,
                    math.pi * 0.12, math.pi * 0.88, INK)
+        elif mood == "shocked":
+            cv.ellipse(exx, eyy, s * 0.17, s * 0.21, WHITE)
+            cv.circle(exx, eyy + s * 0.02, s * 0.065, INK)
+        elif mood == "love":
+            draw_heart(cv, exx, eyy, s * 0.15, RED)
+        elif mood in ("done", "celebrate", "party"):
+            cv.arc(exx, eyy + s * 0.08, s * 0.13, s * 0.075,
+                   math.pi * 1.08, math.pi * 1.92, INK)
+        elif mood == "waiting":
+            cv.ellipse(exx, eyy, s * 0.11, s * 0.14, WHITE)
+            cv.circle(exx + s * 0.07, eyy, s * 0.06, INK)
+        elif mood == "deadline":
+            cv.ellipse(exx, eyy + s * 0.04, s * 0.10, s * 0.12, INK)
+            cv.capsule(exx - s * 0.16, eyy - s * 0.20, exx + s * 0.14, eyy - s * 0.08,
+                       s * 0.04, INK)
+        elif mood == "study":
+            cv.ellipse(exx, eyy, s * 0.10, s * 0.14, INK)
+            cv.circle(exx - s * 0.03, eyy - s * 0.06, s * 0.035, WHITE)
+            cv.arc(exx, eyy, s * 0.21, s * 0.035, 0, math.pi * 2, (70, 130, 200))
         else:
-            cv.ellipse(cx + ex * s, cy - s * 0.05, s * 0.10, s * 0.15, INK)
-            cv.circle(cx + ex * s - s * 0.03, cy - s * 0.11, s * 0.035, WHITE)
+            cv.ellipse(exx, eyy, s * 0.10, s * 0.15, INK)
+            cv.circle(exx - s * 0.03, eyy - s * 0.06, s * 0.035, WHITE)
+    if mood == "study":  # glasses bridge
+        cv.capsule(cx - s * 0.15, cy - s * 0.05, cx + s * 0.15, cy - s * 0.05,
+                   s * 0.03, (70, 130, 200))
     # nose + mouth + whiskers + cheeks
     cv.polygon([(cx - s * 0.09, cy + s * 0.16), (cx + s * 0.09, cy + s * 0.16),
                 (cx, cy + s * 0.27)], RED)
-    cv.arc(cx - s * 0.11, cy + s * 0.24, s * 0.11, s * 0.05,
-           math.pi * 0.1, math.pi * 0.9, INK)
-    cv.arc(cx + s * 0.11, cy + s * 0.24, s * 0.11, s * 0.05,
-           math.pi * 0.1, math.pi * 0.9, INK)
+    if mood == "shocked":
+        cv.ellipse(cx, cy + s * 0.38, s * 0.13, s * 0.17, INK)
+        cv.ellipse(cx, cy + s * 0.46, s * 0.08, s * 0.08, CHEEK)
+    elif mood in ("party", "celebrate", "done"):
+        cv.ellipse(cx, cy + s * 0.34, s * 0.20, s * 0.15, INK)
+        cv.ellipse(cx, cy + s * 0.42, s * 0.13, s * 0.08, CHEEK)
+    elif mood == "deadline":
+        cv.capsule(cx - s * 0.16, cy + s * 0.40, cx + s * 0.16, cy + s * 0.34,
+                   s * 0.035, INK)
+    elif mood == "hungry":
+        cv.ellipse(cx, cy + s * 0.36, s * 0.12, s * 0.10, INK)
+        cv.ellipse(cx, cy + s * 0.50, s * 0.10, s * 0.14, (255, 120, 140))
+    else:
+        cv.arc(cx - s * 0.11, cy + s * 0.24, s * 0.11, s * 0.05,
+               math.pi * 0.1, math.pi * 0.9, INK)
+        cv.arc(cx + s * 0.11, cy + s * 0.24, s * 0.11, s * 0.05,
+               math.pi * 0.1, math.pi * 0.9, INK)
     for sign in (-1, 1):
         for dy in (0.08, 0.24):
             cv.capsule(cx + sign * s * 0.55, cy + dy * s,
                        cx + sign * s * 1.05, cy + (dy - 0.06) * s, s * 0.025, fur_dark)
         cv.ellipse(cx + sign * s * 0.60, cy + s * 0.28, s * 0.16, s * 0.10, CHEEK, alpha=0.8)
     # red bow on right ear
+    if not bow:
+        return
     bx, by = cx + s * 0.72, cy - s * 0.88
     cv.polygon([(bx, by), (bx - s * 0.34, by - s * 0.20), (bx - s * 0.34, by + s * 0.20)], RED)
     cv.polygon([(bx, by), (bx + s * 0.34, by - s * 0.20), (bx + s * 0.34, by + s * 0.20)], RED)
@@ -371,6 +409,88 @@ def make_sticker(kind: str) -> Canvas:
     elif kind == "cat-sleepy":
         draw_cat(cv, cx, cy - 8 * u, s, sleepy=True)
         cv.sparkle(cx + 128 * u, cy - 128 * u, 26 * u, (120, 170, 255))
+    elif kind.startswith("cat-"):
+        mood = kind[4:]
+        furs = {"shocked": ((255, 214, 170), (238, 165, 95)),
+                "lazy": ((226, 230, 238), (180, 190, 205)),
+                "deadline": ((255, 226, 205), (240, 180, 140)),
+                "waiting": ((238, 232, 255), (200, 190, 235))}
+        fur, fur_dark = furs.get(mood, ((255, 241, 222), (240, 205, 165)))
+        draw_cat(cv, cx, cy - 26 * u, s * 0.98, mood=mood, fur=fur,
+                 fur_dark=fur_dark, bow=mood in ("love", "party", "celebrate"))
+        # paws
+        for sign in (-1, 1):
+            cv.ellipse(cx + sign * 86 * u, cy + 92 * u, 34 * u, 26 * u, fur)
+            for toe in (-12, 0, 12):
+                cv.capsule(cx + sign * 86 * u + toe * u, cy + 80 * u,
+                           cx + sign * 86 * u + toe * u, cy + 94 * u, 3 * u, fur_dark)
+        if mood == "shocked":
+            for dx in (-138, 138):
+                cv.rounded_rect(cx + dx * u - 7 * u, cy - 150 * u, 14 * u, 52 * u, 7 * u, RED)
+                cv.circle(cx + dx * u, cy - 82 * u, 9 * u, RED)
+        elif mood in ("party", "celebrate"):
+            cv.polygon([(cx - 48 * u, cy - 128 * u), (cx + 48 * u, cy - 128 * u),
+                        (cx + 10 * u, cy - 216 * u)], RED if mood == "party" else (70, 190, 120))
+            cv.circle(cx + 10 * u, cy - 218 * u, 19 * u, (255, 205, 92))
+            for i, (dx, dy) in enumerate([(-150, -50), (150, -100), (-145, 60), (148, 40), (0, -165)]):
+                cv.circle(cx + dx * u, cy + dy * u, 10 * u,
+                          [RED, (70, 190, 120), (70, 150, 255), BELL, CHEEK][i])
+        elif mood == "study":
+            cv.rounded_rect(cx - 94 * u, cy + 84 * u, 188 * u, 72 * u, 16 * u, (70, 150, 255))
+            cv.rounded_rect(cx - 82 * u, cy + 94 * u, 74 * u, 52 * u, 10 * u, WHITE)
+            cv.rounded_rect(cx + 8 * u, cy + 94 * u, 74 * u, 52 * u, 10 * u, WHITE)
+            cv.capsule(cx + 118 * u, cy + 40 * u, cx + 150 * u, cy + 110 * u, 8 * u, BELL)
+        elif mood == "workout":
+            cv.arc(cx, cy - 62 * u, 96 * u, 30 * u, math.pi * 1.12, math.pi * 1.88, RED)
+            cv.rounded_rect(cx - 132 * u, cy + 118 * u, 264 * u, 24 * u, 12 * u, INK)
+            for dx in (-132, -100, 76, 108):
+                cv.rounded_rect(cx + dx * u, cy + 94 * u, 26 * u, 72 * u, 10 * u, (90, 90, 100))
+            cv.ellipse(cx + 128 * u, cy - 70 * u, 13 * u, 20 * u, (120, 200, 255))
+        elif mood == "water":
+            dx, dy = cx + 122 * u, cy + 66 * u
+            cv.polygon([(dx, dy - 64 * u), (dx - 42 * u, dy + 18 * u),
+                        (dx + 42 * u, dy + 18 * u)], (90, 185, 255))
+            cv.ellipse(dx, dy + 24 * u, 44 * u, 42 * u, (90, 185, 255))
+            cv.circle(dx - 14 * u, dy + 20 * u, 6 * u, INK)
+            cv.circle(dx + 14 * u, dy + 20 * u, 6 * u, INK)
+            cv.arc(dx, dy + 28 * u, 13 * u, 5 * u, math.pi * 0.15, math.pi * 0.85, INK)
+        elif mood == "love":
+            draw_heart(cv, cx - 132 * u, cy - 110 * u, 32 * u, RED)
+            draw_heart(cv, cx + 136 * u, cy - 70 * u, 24 * u, CHEEK)
+            draw_heart(cv, cx + 118 * u, cy + 92 * u, 20 * u, RED)
+        elif mood == "deadline":
+            # alarm clock buddy + sweat drops
+            dx, dy = cx + 124 * u, cy + 78 * u
+            cv.circle(dx, dy, 48 * u, WHITE)
+            cv.arc(dx, dy, 48 * u, 10 * u, 0, math.pi * 2, RED)
+            cv.capsule(dx, dy, dx, dy - 30 * u, 6 * u, INK)
+            cv.capsule(dx, dy, dx + 24 * u, dy + 12 * u, 6 * u, INK)
+            for sx, sy in ((-132, -80), (-112, -20)):
+                cv.ellipse(cx + sx * u, cy + sy * u, 12 * u, 19 * u, (120, 200, 255))
+        elif mood == "done":
+            cv.circle(cx + 126 * u, cy + 74 * u, 50 * u, (70, 190, 120))
+            cv.capsule(cx + 100 * u, cy + 74 * u, cx + 118 * u, cy + 94 * u, 11 * u, WHITE)
+            cv.capsule(cx + 118 * u, cy + 94 * u, cx + 154 * u, cy + 48 * u, 11 * u, WHITE)
+            cv.sparkle(cx - 132 * u, cy - 100 * u, 26 * u, BELL)
+        elif mood == "waiting":
+            dx, dy = cx - 126 * u, cy + 78 * u
+            cv.circle(dx, dy, 46 * u, WHITE)
+            cv.arc(dx, dy, 46 * u, 9 * u, 0, math.pi * 2, (120, 140, 180))
+            cv.capsule(dx, dy, dx + 26 * u, dy - 18 * u, 6 * u, INK)
+            cv.capsule(dx, dy, dx, dy + 28 * u, 6 * u, INK)
+            for i in range(3):
+                cv.circle(cx + (96 + i * 34) * u, cy - 128 * u, 9 * u, (160, 170, 190))
+        elif mood == "lazy":
+            cv.rounded_rect(cx - 140 * u, cy + 92 * u, 280 * u, 58 * u, 28 * u, (150, 200, 235))
+            cv.rounded_rect(cx - 140 * u, cy + 92 * u, 280 * u, 20 * u, 10 * u, (190, 225, 250))
+            cv.sparkle(cx + 132 * u, cy - 118 * u, 24 * u, (120, 170, 255))
+        elif mood == "hungry":
+            # fish snack
+            dx, dy = cx + 118 * u, cy + 86 * u
+            cv.ellipse(dx, dy, 52 * u, 30 * u, (120, 200, 255))
+            cv.polygon([(dx + 44 * u, dy), (dx + 84 * u, dy - 30 * u),
+                        (dx + 84 * u, dy + 30 * u)], (80, 165, 240))
+            cv.circle(dx - 28 * u, dy - 8 * u, 7 * u, INK)
     else:
         draw_bell(cv, cx, cy, s, mood=kind)
         if kind == "sleepy":
@@ -411,7 +531,11 @@ def make_sticker(kind: str) -> Canvas:
 
 
 STICKERS = ["happy", "sleepy", "excited", "love", "party",
-            "study", "workout", "water", "cat", "cat-sleepy"]
+            "study", "workout", "water", "cat", "cat-sleepy",
+            # Original cat-meme set (drawn here, no third-party GIFs)
+            "cat-shocked", "cat-party", "cat-study", "cat-workout",
+            "cat-water", "cat-love", "cat-deadline", "cat-done",
+            "cat-waiting", "cat-celebrate", "cat-lazy", "cat-hungry"]
 
 
 def make_icon() -> Canvas:

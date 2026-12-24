@@ -78,14 +78,27 @@ struct SettingsView: View {
                     Text("App tự kêu đúng giờ kể cả khi đóng. Bản ký miễn phí cần gia hạn mỗi 7 ngày bằng AltStore trên máy tính.")
                 }
                 Section {
-                    ForEach(Sticker.allCases) { sticker in
+                    NavigationLink {
+                        StickerGalleryView()
+                    } label: {
                         HStack(spacing: 12) {
-                            StickerImage(sticker: sticker, size: 44)
-                            Text(sticker.label)
+                            StickerImage(sticker: .catShocked, size: 48)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Kho meme mèo")
+                                    .font(.body.weight(.medium))
+                                Text("\(Sticker.catMemes.count) sticker mèo + \(Sticker.bellStickers.count) sticker chuông")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
+                    Link(destination: URL(string: "https://giphy.com/search/cat")!) {
+                        Label("Xem thêm meme mèo trên GIPHY", systemImage: "safari")
+                    }
                 } header: {
-                    Text("Bộ sticker của app")
+                    Text("Sticker")
+                } footer: {
+                    Text("Sticker trong app là bộ vẽ riêng, hiện trên thông báo và màn hình báo thức. Liên kết GIPHY mở trong Safari.")
                 }
             }
             .navigationTitle("Cài đặt")

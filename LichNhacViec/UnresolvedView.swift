@@ -48,7 +48,7 @@ struct UnresolvedView: View {
                 if filtered.isEmpty {
                     Spacer()
                     VStack(spacing: 10) {
-                        StickerImage(sticker: .catSleepy, size: 110)
+                        StickerImage(sticker: .catLazy, size: 110)
                         Text(emptyText)
                             .font(.headline)
                         Text("Bấm nút + để thêm việc quan trọng.")

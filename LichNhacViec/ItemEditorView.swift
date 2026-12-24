@@ -77,35 +77,12 @@ struct ItemEditorView: View {
                     Text("Việc cần làm")
                 }
                 Section {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 12) {
-                            ForEach(Sticker.allCases) { sticker in
-                                Button {
-                                    withAnimation(.spring(response: 0.35, dampingFraction: 0.65)) {
-                                        stickerRaw = sticker.rawValue
-                                    }
-                                } label: {
-                                    VStack(spacing: 4) {
-                                        StickerImage(sticker: sticker, size: 62)
-                                            .scaleEffect(stickerRaw == sticker.rawValue ? 1.12 : 1)
-                                            .overlay {
-                                                if stickerRaw == sticker.rawValue {
-                                                    Circle().stroke(Color.accentColor, lineWidth: 3)
-                                                }
-                                            }
-                                        Text(sticker.label)
-                                            .font(.caption2)
-                                            .foregroundStyle(.secondary)
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                                .sensoryFeedback(.selection, trigger: stickerRaw)
-                            }
-                        }
-                        .padding(.vertical, 4)
-                    }
+                    stickerRow(title: "🐱 Mèo meme", stickers: Sticker.catMemes)
+                    stickerRow(title: "🔔 Chuông", stickers: Sticker.bellStickers)
                 } header: {
                     Text("Sticker dễ thương")
+                } footer: {
+                    Text("Sticker sẽ hiện trên thông báo và màn hình báo thức của việc này.")
                 }
                 Section {
                     DatePicker("Ngày giờ hẹn", selection: $dueDate)
@@ -159,6 +136,41 @@ struct ItemEditorView: View {
                         .fontWeight(.semibold)
                         .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
+            }
+        }
+    }
+
+    private func stickerRow(title: String, stickers: [Sticker]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(stickers) { sticker in
+                        Button {
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.65)) {
+                                stickerRaw = sticker.rawValue
+                            }
+                        } label: {
+                            VStack(spacing: 4) {
+                                StickerImage(sticker: sticker, size: 62)
+                                    .scaleEffect(stickerRaw == sticker.rawValue ? 1.12 : 1)
+                                    .overlay {
+                                        if stickerRaw == sticker.rawValue {
+                                            Circle().stroke(Color.accentColor, lineWidth: 3)
+                                        }
+                                    }
+                                Text(sticker.label)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .sensoryFeedback(.selection, trigger: stickerRaw)
+                    }
+                }
+                .padding(.vertical, 4)
             }
         }
     }

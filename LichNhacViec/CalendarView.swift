@@ -158,7 +158,7 @@ struct CalendarView: View {
             if dayItems.isEmpty {
                 Card {
                     HStack(spacing: 12) {
-                        StickerImage(sticker: .cat, size: 56)
+                        StickerImage(sticker: .catWaiting, size: 56)
                         Text("Ngày này chưa có việc nào. Thêm một việc xinh xinh nhé!")
                             .foregroundStyle(.secondary)
                     }

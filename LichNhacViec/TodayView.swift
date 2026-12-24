@@ -38,7 +38,7 @@ struct TodayView: View {
                     if store.unresolved.isEmpty {
                         Card {
                             VStack(spacing: 8) {
-                                StickerImage(sticker: .party, size: 110)
+                                StickerImage(sticker: .catCelebrate, size: 110)
                                 Text("Không còn việc nào chưa xử lý")
                                     .font(.headline)
                                 Text("Bấm nút + để thêm việc quan trọng, app sẽ tự nhắc đúng giờ kể cả khi đóng.")
@@ -197,7 +197,7 @@ struct TodayView: View {
                 }
                 Spacer()
                 StickerImage(sticker: store.todayFraction >= 1 && store.todayTotal > 0
-                             ? .party : .happy, size: 58)
+                             ? .catCelebrate : .happy, size: 58)
             }
         }
     }

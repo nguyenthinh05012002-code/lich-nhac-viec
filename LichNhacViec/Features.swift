@@ -287,6 +287,23 @@ enum Countdown {
 enum Sticker: String, CaseIterable, Identifiable {
     case happy, sleepy, excited, love, party, study, workout, water, cat
     case catSleepy = "cat-sleepy"
+    // Original cat-meme set (drawn in scripts/generate_assets.py)
+    case catShocked = "cat-shocked"
+    case catParty = "cat-party"
+    case catStudy = "cat-study"
+    case catWorkout = "cat-workout"
+    case catWater = "cat-water"
+    case catLove = "cat-love"
+    case catDeadline = "cat-deadline"
+    case catDone = "cat-done"
+    case catWaiting = "cat-waiting"
+    case catCelebrate = "cat-celebrate"
+    case catLazy = "cat-lazy"
+    case catHungry = "cat-hungry"
+
+    var isCatMeme: Bool { rawValue.hasPrefix("cat") }
+    static var bellStickers: [Sticker] { allCases.filter { !$0.isCatMeme } }
+    static var catMemes: [Sticker] { allCases.filter { $0.isCatMeme } }
     var id: String { rawValue }
     var fileName: String { "sticker-\(rawValue)" }
     var label: String {
@@ -301,6 +318,18 @@ enum Sticker: String, CaseIterable, Identifiable {
         case .water: return "Uống nước"
         case .cat: return "Mèo lịch"
         case .catSleepy: return "Mèo ngủ"
+        case .catShocked: return "Mèo sốc"
+        case .catParty: return "Mèo tiệc tùng"
+        case .catStudy: return "Mèo học bài"
+        case .catWorkout: return "Mèo tập gym"
+        case .catWater: return "Mèo uống nước"
+        case .catLove: return "Mèo yêu"
+        case .catDeadline: return "Mèo deadline"
+        case .catDone: return "Mèo xong việc"
+        case .catWaiting: return "Mèo chờ đợi"
+        case .catCelebrate: return "Mèo ăn mừng"
+        case .catLazy: return "Mèo lười"
+        case .catHungry: return "Mèo đói"
         }
     }
     static func suggested(for title: String) -> Sticker {
@@ -309,6 +338,8 @@ enum Sticker: String, CaseIterable, Identifiable {
         if t.contains("tập") || t.contains("gym") || t.contains("chạy") { return .workout }
         if t.contains("học") || t.contains("bài") || t.contains("thi") { return .study }
         if t.contains("sinh nhật") || t.contains("tiệc") { return .party }
+        if t.contains("deadline") || t.contains("hạn chót") { return .catDeadline }
+        if t.contains("ăn") || t.contains("cơm") { return .catHungry }
         if t.contains("ngủ") { return .sleepy }
         if t.contains("chó") || t.contains("mèo") { return .cat }
         return .happy
@@ -328,6 +359,90 @@ struct StickerImage: View {
         } else {
             Text("🔔").font(.system(size: size * 0.7))
                 .frame(width: size, height: size)
+        }
+    }
+}
+
+
+// MARK: - Kho meme (sticker gallery)
+
+struct StickerGalleryView: View {
+    @State private var preview: Sticker = .catShocked
+    @State private var bounce = false
+    private let columns = [GridItem(.adaptive(minimum: 84), spacing: 14)]
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 22) {
+                VStack(spacing: 8) {
+                    StickerImage(sticker: preview, size: 170)
+                        .scaleEffect(bounce ? 1.08 : 1)
+                        .rotationEffect(.degrees(bounce ? -4 : 0))
+                        .shadow(color: .orange.opacity(0.25), radius: 18)
+                    Text(preview.label)
+                        .font(.headline)
+                    Text("Bấm một sticker để xem trước. Chọn sticker cho từng việc ở màn thêm/sửa việc, thông báo sẽ hiện đúng sticker đó.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(.top, 8)
+
+                gallerySection(title: "🐱 Mèo meme", stickers: Sticker.catMemes)
+                gallerySection(title: "🔔 Chuông", stickers: Sticker.bellStickers)
+
+                // Link only: no GIPHY content is embedded in the app.
+                Link(destination: URL(string: "https://giphy.com/search/cat")!) {
+                    Label("Xem thêm meme mèo trên GIPHY", systemImage: "safari")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                        .background(Color.secondary.opacity(0.12), in: Capsule())
+                }
+                Text("Sticker trong app là bộ vẽ riêng. Liên kết trên mở GIPHY trong Safari để bạn xem thêm.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(16)
+        }
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle("Kho meme")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func gallerySection(title: String, stickers: [Sticker]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.headline)
+            LazyVGrid(columns: columns, spacing: 14) {
+                ForEach(stickers) { sticker in
+                    Button {
+                        preview = sticker
+                        bounce = false
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.45)) {
+                            bounce = true
+                        }
+                    } label: {
+                        VStack(spacing: 5) {
+                            StickerImage(sticker: sticker, size: 76)
+                                .overlay {
+                                    if preview == sticker {
+                                        Circle().stroke(Color.accentColor, lineWidth: 3)
+                                    }
+                                }
+                            Text(sticker.label)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .sensoryFeedback(.selection, trigger: preview)
+                }
+            }
+            .padding(14)
+            .background(Color(.secondarySystemGroupedBackground),
+                        in: RoundedRectangle(cornerRadius: 20))
         }
     }
 }

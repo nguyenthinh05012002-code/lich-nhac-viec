@@ -37,6 +37,18 @@
 		AA0000000000000000000107 /* sticker-water.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000087 /* sticker-water.png */; };
 		AA0000000000000000000108 /* sticker-cat.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000088 /* sticker-cat.png */; };
 		AA0000000000000000000109 /* sticker-cat-sleepy.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000089 /* sticker-cat-sleepy.png */; };
+		AA0000000000000000000110 /* sticker-cat-shocked.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000090 /* sticker-cat-shocked.png */; };
+		AA0000000000000000000111 /* sticker-cat-party.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000091 /* sticker-cat-party.png */; };
+		AA0000000000000000000112 /* sticker-cat-study.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000092 /* sticker-cat-study.png */; };
+		AA0000000000000000000113 /* sticker-cat-workout.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000093 /* sticker-cat-workout.png */; };
+		AA0000000000000000000114 /* sticker-cat-water.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000094 /* sticker-cat-water.png */; };
+		AA0000000000000000000115 /* sticker-cat-love.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000095 /* sticker-cat-love.png */; };
+		AA0000000000000000000116 /* sticker-cat-deadline.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000096 /* sticker-cat-deadline.png */; };
+		AA0000000000000000000117 /* sticker-cat-done.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000097 /* sticker-cat-done.png */; };
+		AA0000000000000000000118 /* sticker-cat-waiting.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000098 /* sticker-cat-waiting.png */; };
+		AA0000000000000000000119 /* sticker-cat-celebrate.png in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000099 /* sticker-cat-celebrate.png */; };
+		AA000000000000000000011A /* sticker-cat-lazy.png in Resources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000009A /* sticker-cat-lazy.png */; };
+		AA000000000000000000011B /* sticker-cat-hungry.png in Resources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000009B /* sticker-cat-hungry.png */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -71,6 +83,18 @@
 		AA0000000000000000000087 /* sticker-water.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-water.png; sourceTree = "<group>"; };
 		AA0000000000000000000088 /* sticker-cat.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-cat.png; sourceTree = "<group>"; };
 		AA0000000000000000000089 /* sticker-cat-sleepy.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-cat-sleepy.png; sourceTree = "<group>"; };
+		AA0000000000000000000090 /* sticker-cat-shocked.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-cat-shocked.png; sourceTree = "<group>"; };
+		AA0000000000000000000091 /* sticker-cat-party.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-cat-party.png; sourceTree = "<group>"; };
+		AA0000000000000000000092 /* sticker-cat-study.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-cat-study.png; sourceTree = "<group>"; };
+		AA0000000000000000000093 /* sticker-cat-workout.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-cat-workout.png; sourceTree = "<group>"; };
+		AA0000000000000000000094 /* sticker-cat-water.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-cat-water.png; sourceTree = "<group>"; };
+		AA0000000000000000000095 /* sticker-cat-love.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-cat-love.png; sourceTree = "<group>"; };
+		AA0000000000000000000096 /* sticker-cat-deadline.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-cat-deadline.png; sourceTree = "<group>"; };
+		AA0000000000000000000097 /* sticker-cat-done.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-cat-done.png; sourceTree = "<group>"; };
+		AA0000000000000000000098 /* sticker-cat-waiting.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-cat-waiting.png; sourceTree = "<group>"; };
+		AA0000000000000000000099 /* sticker-cat-celebrate.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-cat-celebrate.png; sourceTree = "<group>"; };
+		AA000000000000000000009A /* sticker-cat-lazy.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-cat-lazy.png; sourceTree = "<group>"; };
+		AA000000000000000000009B /* sticker-cat-hungry.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sticker-cat-hungry.png; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -125,6 +149,18 @@
 				AA0000000000000000000087 /* sticker-water.png */,
 				AA0000000000000000000088 /* sticker-cat.png */,
 				AA0000000000000000000089 /* sticker-cat-sleepy.png */,
+				AA0000000000000000000090 /* sticker-cat-shocked.png */,
+				AA0000000000000000000091 /* sticker-cat-party.png */,
+				AA0000000000000000000092 /* sticker-cat-study.png */,
+				AA0000000000000000000093 /* sticker-cat-workout.png */,
+				AA0000000000000000000094 /* sticker-cat-water.png */,
+				AA0000000000000000000095 /* sticker-cat-love.png */,
+				AA0000000000000000000096 /* sticker-cat-deadline.png */,
+				AA0000000000000000000097 /* sticker-cat-done.png */,
+				AA0000000000000000000098 /* sticker-cat-waiting.png */,
+				AA0000000000000000000099 /* sticker-cat-celebrate.png */,
+				AA000000000000000000009A /* sticker-cat-lazy.png */,
+				AA000000000000000000009B /* sticker-cat-hungry.png */,
 			);
 			path = LichNhacViec;
 			sourceTree = "<group>";
@@ -210,6 +246,18 @@
 				AA0000000000000000000107 /* sticker-water.png in Resources */,
 				AA0000000000000000000108 /* sticker-cat.png in Resources */,
 				AA0000000000000000000109 /* sticker-cat-sleepy.png in Resources */,
+				AA0000000000000000000110 /* sticker-cat-shocked.png in Resources */,
+				AA0000000000000000000111 /* sticker-cat-party.png in Resources */,
+				AA0000000000000000000112 /* sticker-cat-study.png in Resources */,
+				AA0000000000000000000113 /* sticker-cat-workout.png in Resources */,
+				AA0000000000000000000114 /* sticker-cat-water.png in Resources */,
+				AA0000000000000000000115 /* sticker-cat-love.png in Resources */,
+				AA0000000000000000000116 /* sticker-cat-deadline.png in Resources */,
+				AA0000000000000000000117 /* sticker-cat-done.png in Resources */,
+				AA0000000000000000000118 /* sticker-cat-waiting.png in Resources */,
+				AA0000000000000000000119 /* sticker-cat-celebrate.png in Resources */,
+				AA000000000000000000011A /* sticker-cat-lazy.png in Resources */,
+				AA000000000000000000011B /* sticker-cat-hungry.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
