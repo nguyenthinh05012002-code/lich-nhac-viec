@@ -157,13 +157,7 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         let count = items.filter {
             !$0.isDone && ($0.isOverdue || cal.isDateInToday($0.dueDate))
         }.count
-        if #available(iOS 17.0, *) {
-            center.setBadgeCount(count)
-        } else {
-            DispatchQueue.main.async {
-                UIApplication.shared.applicationIconBadgeNumber = count
-            }
-        }
+        center.setBadgeCount(count)
     }
 
     // MARK: - UNUserNotificationCenterDelegate
