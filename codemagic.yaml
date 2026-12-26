@@ -1,44 +1,45 @@
-# Build IPA chua ky tren Codemagic (may Mac M2, goi mien phi ca nhan).
-# IPA nay cai bang SideStore/AltStore (ky bang Apple ID cua ban), sau do Tin cay.
 workflows:
-  ios-unsigned-ipa:
-    name: Lich Nhac Viec IPA (chua ky)
-    max_build_duration: 60
+  dash-ios:
+    name: Dash 6.4 AltStore
     instance_type: mac_mini_m2
+    max_build_duration: 15
     environment:
       xcode: latest
     scripts:
-      - name: Tao icon va chuong bao thuc
-        script: python3 scripts/generate_assets.py
-      - name: Build app cho iPhone (khong ky)
+      - name: Compile Dash for iPhone and package unsigned IPA
         script: |
-          set -o pipefail
-          xcodebuild \
-            -project LichNhacViec.xcodeproj \
-            -target LichNhacViec \
-            -configuration Release \
-            -sdk iphoneos \
-            SYMROOT="$CM_BUILD_DIR/Build" \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM="" \
-            build
-      - name: Dong goi thanh file IPA
-        script: |
-          APP=$(find "$CM_BUILD_DIR/Build" -maxdepth 2 -name "LichNhacViec.app" -type d | head -1)
-          if [ -z "$APP" ]; then
-            echo "Khong tim thay LichNhacViec.app sau khi build"
-            find "$CM_BUILD_DIR/Build" -maxdepth 3 | head -50
-            exit 1
-          fi
-          echo "App: $APP"
-          rm -rf "$CM_BUILD_DIR/Payload" "$CM_BUILD_DIR/LichNhacViec.ipa"
-          mkdir -p "$CM_BUILD_DIR/Payload"
-          cp -R "$APP" "$CM_BUILD_DIR/Payload/"
-          (cd "$CM_BUILD_DIR" && zip -qry LichNhacViec.ipa Payload)
-          ls -lh "$CM_BUILD_DIR/LichNhacViec.ipa"
-          unzip -l "$CM_BUILD_DIR/LichNhacViec.ipa" | head -30
+          set -euo pipefail
+          APP=Payload/Dash.app
+          mkdir -p "$APP"
+          xcrun --sdk iphoneos swiftc -swift-version 5 -target arm64-apple-ios16.0 -O main.swift -o "$APP/Dash"
+          curl -fsS --retry 3 https://dash-mobile-sync.dash-sol-4a9c07.workers.dev/dash/cat-2a1863be01.png -o icon.png
+          for n in 120 180; do
+            sips -z "$n" "$n" icon.png --out "$APP/Icon$((n/60))x.png"
+          done
+          mv "$APP/Icon2x.png" "$APP/Icon@2x.png"
+          mv "$APP/Icon3x.png" "$APP/Icon@3x.png"
+          cat > "$APP/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+          <key>CFBundleIdentifier</key><string>app.teamsol.dashmobile</string>
+          <key>CFBundleExecutable</key><string>Dash</string>
+          <key>CFBundleName</key><string>Dash</string>
+          <key>CFBundleDisplayName</key><string>Dash</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleShortVersionString</key><string>6.4</string>
+          <key>CFBundleVersion</key><string>640</string>
+          <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+          <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
+          <key>MinimumOSVersion</key><string>16.0</string>
+          <key>UIDeviceFamily</key><array><integer>1</integer></array>
+          <key>LSRequiresIPhoneOS</key><true/>
+          <key>UILaunchScreen</key><dict/>
+          <key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon</string></array></dict></dict>
+          <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
+          </dict></plist>
+          PLIST
+          plutil -lint "$APP/Info.plist"
+          zip -qry Dash-6.4.ipa Payload
+          unzip -t Dash-6.4.ipa
     artifacts:
-      - LichNhacViec.ipa
-      - /tmp/xcodebuild_logs/*.log
+      - Dash-6.4.ipa
