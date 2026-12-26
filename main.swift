@@ -111,7 +111,7 @@ final class Dash: UIViewController, UIApplicationDelegate, WKNavigationDelegate,
                     let settings = await center.notificationSettings()
                     reply(settings.authorizationStatus == .authorized,nil);return
                 case "settings":
-                    if let url = URL(string:UIApplication.openNotificationSettingsURLString) {UIApplication.shared.open(url)}
+                    if let url = URL(string:UIApplication.openNotificationSettingsURLString) {_ = await UIApplication.shared.open(url)}
                 case "test":
                     let content = UNMutableNotificationContent()
                     content.title = "Dash"
